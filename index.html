@@ -1,3326 +1,615 @@
-<div class="grid grid-cols-2 gap-2 p-1 rounded-xl mb-4" style="background:#05070A;border:1px solid var(--line)">
-  <button type="button" id="auth-tab-client" class="btn btn-sm" onclick="setAuthPortal('client')">Client Portal</button>
-  <button type="button" id="auth-tab-staff" class="btn btn-sm" onclick="setAuthPortal('staff')">Operations Staff</button>
-</div>
-
-<form id="auth-form" class="space-y-3">
-  <input type="hidden" id="auth-portal-type" value="client" />
-  <input type="hidden" id="auth-mode" value="login" />
-
-  <div id="auth-reg-fields" class="hidden space-y-3">
-    <div>
-      <label class="lbl" for="reg-name">Full Name *</label>
-      <input id="reg-name" class="inp" autocomplete="name" placeholder="Alex Mercer" />
-    </div>
-    <div>
-      <label class="lbl" for="reg-org">Organisation / Protocol Name *</label>
-      <input id="reg-org" class="inp" autocomplete="organization" placeholder="Apex Protocol Labs" />
-    </div>
-    <div class="grid grid-cols-2 gap-3">
-      <div>
-        <label class="lbl" for="reg-country">Country</label>
-        <select id="reg-country" class="inp"></select>
-      </div>
-      <div>
-        <label class="lbl" for="reg-phone">Phone / Telegram / Signal</label>
-        <input id="reg-phone" type="tel" class="inp" autocomplete="tel" placeholder="+1 555 234 5678" />
-      </div>
-    </div>
-  </div>
-
-  <div id="auth-staff-note" class="hidden alert-box alert-info">
-    <i class="fa-solid fa-shield-halved mr-1"></i> Staff access requires an explicit <code class="mono">roles/{uid}</code> assignment provisioned by a Superadmin. Self-registration is disabled for staff.
-  </div>
-
-  <div>
-    <label class="lbl" for="auth-email">Work Email *</label>
-    <input id="auth-email" type="email" required autocomplete="email" class="inp" placeholder="security@company.com" />
-  </div>
-  <div>
-    <label class="lbl" for="auth-pass">Password *</label>
-    <input id="auth-pass" type="password" required minlength="8" autocomplete="current-password" class="inp" placeholder="••••••••" />
-  </div>
-
-  <div id="auth-forgot-wrap" class="text-right">
-    <button type="button" class="bg-transparent border-0 text-xs cursor-pointer" style="color:var(--ice)" onclick="authSvc.sendReset()">Forgot password?</button>
-  </div>
-
-  <button id="auth-submit-btn" type="submit" class="btn btn-toxic w-full py-2.5">Sign In</button>
-</form>
-
-<div id="auth-switch-wrap" class="text-center mt-4 text-xs" style="color:var(--muted)">
-  <span id="auth-switch-lbl">Need a client portal account?</span>
-  <button type="button" class="bg-transparent border-0 font-bold cursor-pointer ml-1" style="color:var(--toxic)" onclick="toggleAuthMode()" id="auth-switch-btn">Register</button>
-</div>
-<!-- Stepper -->
-<div id="quote-stepper" class="grid grid-cols-6 gap-1.5 mb-5 text-center mono text-[10px]"></div>
-<div id="quote-alert" class="hidden"></div>
-
-<form id="quote-wizard-form" novalidate>
-  <!-- Honeypot & Time Trap -->
-  <input type="text" id="qw-hp" name="website_url_confirm" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0" aria-hidden="true" />
-  <input type="hidden" id="qw-loaded-at" />
-
-  <!-- Step 1: Contact & Company -->
-  <div class="qw-step space-y-3" data-step="1">
-    <div class="grid sm:grid-cols-2 gap-3">
-      <div><label class="lbl" for="qw-name">Your Full Name *</label><input id="qw-name" class="inp" required autocomplete="name" placeholder="Elena Vance" /></div>
-      <div><label class="lbl" for="qw-email">Work Email *</label><input id="qw-email" type="email" class="inp" required autocomplete="email" placeholder="elena@protocol.xyz" /></div>
-    </div>
-    <div class="grid sm:grid-cols-3 gap-3">
-      <div><label class="lbl" for="qw-company">Company / Protocol *</label><input id="qw-company" class="inp" required autocomplete="organization" placeholder="Nexus Clearing Ltd." /></div>
-      <div><label class="lbl" for="qw-role">Role / Title</label><input id="qw-role" class="inp" placeholder="CTO / Head of Security" /></div>
-      <div><label class="lbl" for="qw-country">Jurisdiction</label><select id="qw-country" class="inp"></select></div>
-    </div>
-    <div><label class="lbl" for="qw-contact">Preferred Secure Handle (Telegram / Signal / Phone)</label><input id="qw-contact" class="inp" placeholder="@elena_sec or +44 20 7946 0000" /></div>
-  </div>
-
-  <!-- Step 2: Services Needed -->
-  <div class="qw-step hidden space-y-3" data-step="2">
-    <label class="lbl">Select Required Audit &amp; Assessment Services *</label>
-    <div id="qw-services-list" class="grid sm:grid-cols-2 gap-2.5"></div>
-  </div>
-
-  <!-- Step 3: Assets in Scope -->
-  <div class="qw-step hidden space-y-3" data-step="3">
-    <div class="grid sm:grid-cols-3 gap-3">
-      <div>
-        <label class="lbl" for="qw-asset-type">Primary Asset Type *</label>
-        <select id="qw-asset-type" class="inp">
-          <option value="Smart Contracts">Smart Contracts</option>
-          <option value="Crypto Exchange & APIs">Crypto Exchange &amp; Trading APIs</option>
-          <option value="Wallet & Custody">Wallet &amp; Custody Architecture</option>
-          <option value="Web / Mobile / Cloud">Web, Mobile &amp; Cloud Infrastructure</option>
-          <option value="Full Stack">Multi-Layer Full Stack</option>
-        </select>
-      </div>
-      <div>
-        <label class="lbl" for="qw-asset-count">Estimated Asset Count / SLOC</label>
-        <input id="qw-asset-count" class="inp" placeholder="e.g., 8 contracts (~3,500 SLOC) + 2 APIs" />
-      </div>
-      <div>
-        <label class="lbl" for="qw-env">Target Environments</label>
-        <select id="qw-env" class="inp">
-          <option value="Staging / Testnet">Staging / Testnet</option>
-          <option value="Repo / Commit Hash">Private Git Commit Hash</option>
-          <option value="Production (Read-Only / Controlled)">Production (Controlled Window)</option>
-        </select>
-      </div>
-    </div>
-    <div>
-      <label class="lbl" for="qw-chains">Chains, Languages &amp; Architecture</label>
-      <input id="qw-chains" class="inp" placeholder="e.g., EVM (Solidity 0.8.24), Solana (Anchor/Rust), Go matching engine, AWS EKS" />
-    </div>
-    <div>
-      <label class="lbl" for="qw-targets">Target URLs, Contract Addresses or Repository Links</label>
-      <textarea id="qw-targets" class="inp mono text-xs" rows="3" placeholder="[https://github.com/org/repo](https://github.com/org/repo) (commit abc1234)&#10;[https://staging-api.example.com](https://staging-api.example.com)"></textarea>
-      <div class="secret-warn"><i class="fa-solid fa-triangle-exclamation"></i> Never paste secrets, API keys, or private keys here.</div>
-    </div>
-  </div>
-
-  <!-- Step 4: Compliance & Timeline -->
-  <div class="qw-step hidden space-y-3" data-step="4">
-    <div class="grid sm:grid-cols-2 gap-3">
-      <div>
-        <label class="lbl" for="qw-driver">Primary Business / Regulatory Driver</label>
-        <select id="qw-driver" class="inp">
-          <option value="Mainnet / Product Launch">Mainnet / Product Launch Gate</option>
-          <option value="Exchange Listing / Partner Due Diligence">Exchange Listing / Partner Due Diligence</option>
-          <option value="Regulatory / Licensing (VASP / MiCA / MAS / FIU)">Regulatory / Licensing Compliance</option>
-          <option value="SOC 2 / ISO 27001 / PCI DSS Readiness">SOC 2 / ISO 27001 / PCI DSS Readiness</option>
-          <option value="Post-Incident / Continuous Assurance">Post-Incident Hardening / Retainer</option>
-        </select>
-      </div>
-      <div>
-        <label class="lbl" for="qw-target-date">Desired Report Delivery Date</label>
-        <input id="qw-target-date" type="date" class="inp" />
-      </div>
-    </div>
-    <div>
-      <label class="lbl" for="qw-est-summary">Indicative Scope Band</label>
-      <input id="qw-est-summary" class="inp mono text-xs" readonly />
-    </div>
-  </div>
-
-  <!-- Step 5: Notes & Authorisation Consent -->
-  <div class="qw-step hidden space-y-3" data-step="5">
-    <div>
-      <label class="lbl" for="qw-notes">Confidential Context, Threat Concerns &amp; Prior Audits</label>
-      <textarea id="qw-notes" class="inp" rows="4" maxlength="2500" placeholder="Describe critical invariants, custody signing flows, third-party bridges, or specific areas of concern…"></textarea>
-      <div class="secret-warn"><i class="fa-solid fa-triangle-exclamation"></i> Never paste secrets, passwords, or private keys here.</div>
-    </div>
-    <label class="flex items-start gap-2.5 p-3.5 rounded-xl cursor-pointer text-xs" style="background:rgba(57,255,136,.06);border:1px solid rgba(57,255,136,.3)">
-      <input id="qw-auth-consent" type="checkbox" required style="accent-color:var(--toxic);margin-top:2px" />
-      <span style="color:#e2e8f0"><strong>Authorisation Statement:</strong> I confirm that I am authorised by the asset owner to request security testing and scoped quotation for the systems listed above.</span>
-    </label>
-  </div>
-
-  <!-- Step 6: Confirmation + Cal.com Embed -->
-  <div class="qw-step hidden space-y-4" data-step="6">
-    <div class="p-4 rounded-xl" style="background:rgba(57,255,136,.1);border:1px solid rgba(57,255,136,.38)">
-      <div class="font-bold text-white text-sm"><i class="fa-solid fa-circle-check mr-1.5" style="color:var(--toxic)"></i> Engagement Request Logged — Reference <span id="qw-ref-code" class="mono" style="color:var(--toxic)"></span></div>
-      <p class="text-xs mt-1" style="color:#cbd5e1">A senior security engineer will review your scope and respond to your email within 1 business day. You may also lock in a 15-minute scoping call immediately below.</p>
-    </div>
-    <div class="rounded-xl overflow-hidden" style="height:400px;border:1px solid var(--line)">
-      <iframe id="qw-cal-frame" data-src="[https://cal.com/nexabotindia/15-min-nexabot-demo-call](https://cal.com/nexabotindia/15-min-nexabot-demo-call)" title="Book Scoping Call" class="w-full h-full border-0" loading="lazy"></iframe>
-    </div>
-  </div>
-
-  <div id="qw-nav-footer" class="flex items-center justify-between pt-4 mt-5" style="border-top:1px solid var(--line)">
-    <button type="button" id="qw-prev-btn" class="btn btn-ghost btn-sm" onclick="stepQuoteWizard(-1)">Back</button>
-    <div class="flex gap-2">
-      <button type="button" id="qw-next-btn" class="btn btn-toxic btn-sm" onclick="stepQuoteWizard(1)">Continue <i class="fa-solid fa-arrow-right"></i></button>
-      <button type="submit" id="qw-submit-btn" class="btn btn-toxic btn-sm hidden"><i class="fa-solid fa-paper-plane"></i> Submit Quote Request</button>
-    </div>
-  </div>
-</form>
-#### `index.html` — Part 2 of 2 (Public Rendering, Quote Wizard, Auth & Role Guarding, Client Portal, Admin Operations Command, Router & Boot)
-
-```html
-<script>
-/* ═══════════════════════════════════════════════════════════════════════
-   2. GLOBAL STATE & REALTIME SUBSCRIPTIONS
-═══════════════════════════════════════════════════════════════════════ */
-const STATE = {
-  user: null,          // Firebase Auth user
-  profile: null,       // users/{uid}
-  role: 'guest',       // 'guest' | 'client' | 'superadmin' | 'auditor' | 'finance' | 'support'
-  org: null,           // orgs/{orgId}
-  publicSettings: {},  // settings/public overrides for credentials/clients/press/stats
-  notices: [],
-  posts: [],
-  caseStudies: [],
-  reviews: [],
-  activity: [],
-  // Client Portal State
-  cEngagements: [],
-  cFindings: [],
-  cReports: [],
-  cInvoices: [],
-  cTickets: [],
-  cAcceptances: [],
-  cNotifications: [],
-  cSelectedEngId: '',
-  cFindingView: 'table',
-  // Admin Portal State
-  aLeads: [],
-  aEngagements: [],
-  aFindings: [],
-  aReports: [],
-  aInvoices: [],
-  aUsers: [],
-  aOrgs: [],
-  aTickets: [],
-  aAuditLog: [],
-  aTemplates: [],
-  aSubscribers: []
-};
-
-let activeUnsubs = [];
-let publicUnsubs = [];
-let paypalMounted = false;
-let chartInstances = {};
-
-function stopPortalListeners() {
-  activeUnsubs.forEach(fn => { try { fn(); } catch (_) {} });
-  activeUnsubs = [];
-}
-
-function isStaffRole(r) {
-  return ['superadmin', 'auditor', 'finance', 'support'].includes(r);
-}
-
-/* Effective Trust Config (merges CONFIG with Firestore settings/public toggles) */
-function getEffectiveTrust() {
-  const s = STATE.publicSettings || {};
-  const applyToggle = (arr, mapKey) => {
-    const overrides = s[mapKey] || {};
-    return arr.map(item => ({
-      ...item,
-      verified: typeof overrides[item.id] === 'boolean' ? overrides[item.id] : !!item.verified
-    }));
-  };
-  return {
-    credentials: applyToggle(CONFIG.credentials, 'credentials'),
-    frameworks: applyToggle(CONFIG.frameworks, 'frameworks'),
-    pentesterCerts: applyToggle(CONFIG.pentesterCerts, 'pentesterCerts'),
-    press: applyToggle(CONFIG.press, 'press'),
-    clients: applyToggle(CONFIG.clients, 'clients'),
-    showDemoPublic: !!s.showDemoPublic,
-    maintenanceBanner: s.maintenanceBanner || ''
-  };
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   3. PUBLIC SITE RENDERING & CYBERCRIME NOIR EFFECTS
-═══════════════════════════════════════════════════════════════════════ */
-function initVisualEffects() {
-  // Periodic Glitch Burst on Hero Keyword
-  const glitchEl = $('hero-glitch');
-  if (glitchEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const triggerGlitch = () => {
-      glitchEl.classList.add('glitching');
-      setTimeout(() => glitchEl.classList.remove('glitching'), 420);
-    };
-    setTimeout(triggerGlitch, 900);
-    setInterval(triggerGlitch, 6800);
-  }
-
-  // Hero Terminal Live Simulation
-  const term = $('hero-terminal');
-  if (term) {
-    const lines = [
-      { cls: 'text-slate-400', txt: '$ nexabot-audit --target wss://exchange-core.internal --mode whitebox' },
-      { cls: 'text-cyan-400', txt: '[INFO] Loaded 14 EVM contracts + 22 REST/WS settlement endpoints' },
-      { cls: 'text-slate-300', txt: '[SCAN] Running Foundry invariant harness (10,000 runs, depth 64)...' },
-      { cls: 'text-rose-400 font-bold', txt: '[CRITICAL] CVSS 9.4 :: Reentrancy in SettlementVault.executeBatchWithdraw()' },
-      { cls: 'text-amber-400', txt: '[HIGH]     CVSS 8.1 :: Non-atomic margin check on concurrent order cancel' },
-      { cls: 'text-cyan-400', txt: '[EVIDENCE] Deterministic PoC verified -> Report v1.0 signed' },
-      { cls: 'text-emerald-400 font-bold', txt: '[FIXED]    Retest passed on commit 8f41c9e · Attestation issued' }
-    ];
-    let idx = 0;
-    const renderTerm = () => {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        term.innerHTML = lines.map(l => `<div class="${l.cls}">${esc(l.txt)}</div>`).join('');
-        return;
-      }
-      const slice = lines.slice(0, idx + 1);
-      term.innerHTML = slice.map(l => `<div class="${l.cls}">${esc(l.txt)}</div>`).join('') +
-        `<div class="text-emerald-400 mt-1">▋</div>`;
-      idx = (idx + 1) % lines.length;
-    };
-    renderTerm();
-    setInterval(renderTerm, 2100);
-  }
-
-  // Matrix / Hex Canvas Rain (IntersectionObserver throttled)
-  const canvas = $('hero-canvas');
-  if (canvas && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const ctx = canvas.getContext('2d');
-    let rafId = null, active = true, cols = [], chars = '0123456789ABCDEF$#@%';
-    const resize = () => {
-      canvas.width = canvas.offsetWidth || window.innerWidth;
-      canvas.height = canvas.offsetHeight || 640;
-      const count = Math.floor(canvas.width / 18);
-      cols = Array.from({ length: count }, () => Math.random() * canvas.height);
-    };
-    resize();
-    window.addEventListener('resize', resize, { passive: true });
-    let last = 0;
-    const draw = ts => {
-      if (!active) return;
-      if (ts - last > 65) {
-        last = ts;
-        ctx.fillStyle = 'rgba(5, 7, 10, 0.16)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#39FF88';
-        ctx.font = '13px JetBrains Mono, monospace';
-        cols.forEach((y, i) => {
-          const ch = chars[Math.floor(Math.random() * chars.length)];
-          ctx.fillText(ch, i * 18, y);
-          cols[i] = y > canvas.height + Math.random() * 400 ? 0 : y + 16;
-        });
-      }
-      rafId = requestAnimationFrame(draw);
-    };
-    if ('IntersectionObserver' in window) {
-      const obs = new IntersectionObserver(entries => {
-        active = entries[0].isIntersecting;
-        if (active && !rafId) rafId = requestAnimationFrame(draw);
-        if (!active && rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      });
-      obs.observe(canvas);
-    } else {
-      rafId = requestAnimationFrame(draw);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexaBot | Conversational AI Automation</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1626;
+      --surface-2: #152036;
+      --text: #f3f6fc;
+      --muted: #9fb0cc;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --neon: #22d3ee;
+      --star: #00b67a;
+      --border: rgba(255, 255, 255, 0.1);
     }
-  }
 
-  // Lazy load inline Cal.com iframe on scroll
-  const inlineCal = $('inline-cal-frame');
-  if (inlineCal && 'IntersectionObserver' in window) {
-    const obs = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && !inlineCal.src) {
-        inlineCal.src = inlineCal.dataset.src;
-        obs.disconnect();
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Broadcast Notice Ticker */
+    .ticker-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      background: linear-gradient(90deg, #0f172a, #172554, #0f172a);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      font-size: 0.92rem;
+    }
+
+    .horn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+      animation: hornBounce 1.4s ease-in-out infinite;
+    }
+
+    @keyframes hornBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-4px) rotate(-10deg); }
+      50% { transform: translateY(0) rotate(6deg); }
+      75% { transform: translateY(-2px) rotate(-4deg); }
+    }
+
+    .ticker-track-wrap {
+      overflow: hidden;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .ticker-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: tickerScroll 22s linear infinite;
+    }
+
+    .ticker-track:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Hero Section + Floating Particle Canvas */
+    .hero {
+      position: relative;
+      min-height: 82vh;
+      display: flex;
+      align-items: center;
+      padding: 64px 20px;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(129, 140, 248, 0.14), transparent 45%),
+                  var(--bg);
+      overflow: hidden;
+    }
+
+    #particle-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 1080px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 56px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.6rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 580px;
+      margin-bottom: 28px;
+    }
+
+    /* CTA Buttons + Pulse */
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101d;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 12px 30px rgba(129, 140, 248, 0.42);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn--pulse {
+      animation: btnPulseRing 2.2s infinite;
+    }
+
+    @keyframes btnPulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
       }
-    }, { rootMargin: '200px' });
-    obs.observe(inlineCal);
-  }
-}
-
-function renderPublicSections() {
-  const trust = getEffectiveTrust();
-
-  // Mega-menus
-  $('mega-services').innerHTML = SERVICES_DATA.map(s => `
-    <button type="button" class="mega-card text-left bg-transparent cursor-pointer" onclick="openServiceDetail('${esc(s.id)}');closeMegas()">
-      <i class="fa-solid ${esc(s.icon)} mt-1" style="color:var(--toxic)"></i>
-      <div>
-        <div class="text-xs font-bold text-white">${esc(s.title)}</div>
-        <div class="text-[11px] line-clamp-1" style="color:var(--muted)">${esc(s.tagline)}</div>
-      </div>
-    </button>
-  `).join('');
-
-  $('mega-industries').innerHTML = INDUSTRIES_DATA.map(ind => `
-    <a href="#industries" onclick="navScroll('industries');closeMegas();return false" class="mega-card">
-      <i class="fa-solid ${esc(ind.icon)} mt-1" style="color:var(--ice)"></i>
-      <div>
-        <div class="text-xs font-bold text-white">${esc(ind.name)}</div>
-        <div class="text-[11px] line-clamp-1" style="color:var(--muted)">${esc(ind.desc)}</div>
-      </div>
-    </a>
-  `).join('');
-
-  // Hero Stats (render only configured non-empty values)
-  const validStats = (CONFIG.stats || []).filter(st => String(st.value || '').trim() !== '');
-  $('hero-stats-bar').innerHTML = validStats.map(st => `
-    <div class="card p-4">
-      <div class="mono text-[10px] uppercase" style="color:var(--muted)">${esc(st.label)}</div>
-      <div class="h-font text-2xl font-extrabold text-white mt-1">${esc(st.value)}</div>
-      <div class="text-[11px] mt-0.5" style="color:var(--ice)">${esc(st.note)}</div>
-    </div>
-  `).join('');
-
-  // Verified Credentials Strip & Cards
-  const activeCreds = trust.credentials.filter(c => c.verified);
-  $('hero-cred-strip').innerHTML = activeCreds.map(c => `
-    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-semibold" style="background:var(--steel);border:1px solid var(--line)">
-      <i class="fa-solid fa-certificate" style="color:var(--toxic)"></i> ${esc(c.name)}
-    </span>
-  `).join('');
-
-  $('cred-cards-grid').innerHTML = activeCreds.length ? activeCreds.map(c => `
-    <div class="card card-hover p-5 flex items-start gap-4">
-      <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 p-2" style="background:#080c12;border:1px solid var(--line)">
-        <img src="${esc(c.logo)}" alt="${esc(c.name)}" class="max-h-10 object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block'">
-        <i class="fa-solid fa-shield-check text-2xl" style="display:none;color:var(--toxic)"></i>
-      </div>
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center justify-between gap-2">
-          <span class="pill pill-ok">${esc(c.category)}</span>
-          ${safeUrl(c.verifyUrl) ? `<a href="${esc(safeUrl(c.verifyUrl))}" target="_blank" rel="noopener" class="mono text-[11px] hover:underline" style="color:var(--ice)">Verify <i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
-        </div>
-        <h3 class="h-font text-base font-bold text-white mt-1.5">${esc(c.name)}</h3>
-        <p class="text-xs mt-1 leading-relaxed" style="color:var(--muted)">${esc(c.summary)}</p>
-      </div>
-    </div>
-  `).join('') : '<p class="text-xs" style="color:var(--muted)">Accreditations can be enabled in the Trust Center.</p>';
-
-  // Verified Clients Marquee
-  const activeClients = trust.clients.filter(c => c.verified);
-  $('client-marquee-wrap').classList.toggle('hidden', activeClients.length === 0);
-  if (activeClients.length) {
-    const itemsHtml = activeClients.map(cl => `
-      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-lg" style="background:rgba(255,255,255,.02);border:1px solid var(--line)">
-        <img src="${esc(cl.logo)}" alt="${esc(cl.name)}" style="height:24px;width:auto;filter:brightness(1.15)" onerror="this.style.display='none'">
-        <span class="h-font font-bold text-sm tracking-wide text-white">${esc(cl.name)}</span>
-        <span class="mono text-[10px]" style="color:var(--muted)">${esc(cl.sector)}</span>
-      </div>
-    `).join('');
-    $('client-marquee-track').innerHTML = itemsHtml + itemsHtml;
-  }
-
-  // Services Grid
-  $('services-grid').innerHTML = SERVICES_DATA.map(s => `
-    <article class="card card-hover p-5 flex flex-col justify-between">
-      <div>
-        <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style="background:rgba(57,255,136,.1);border:1px solid rgba(57,255,136,.28);color:var(--toxic)">
-          <i class="fa-solid ${esc(s.icon)}"></i>
-        </div>
-        <h3 class="h-font text-lg font-bold text-white leading-snug">${esc(s.title)}</h3>
-        <p class="text-xs mt-2 leading-relaxed" style="color:var(--muted)">${esc(s.tagline)}</p>
-        <ul class="mt-3 space-y-1.5 text-xs" style="color:#cbd5e1">
-          ${s.bullets.map(b => `<li class="flex items-start gap-2"><span style="color:var(--toxic)">›</span><span>${esc(b)}</span></li>`).join('')}
-        </ul>
-      </div>
-      <button type="button" class="btn btn-ghost btn-sm w-full mt-5 justify-between" onclick="openServiceDetail('${esc(s.id)}')">
-        <span>Audit Scope &amp; Deliverables</span>
-        <i class="fa-solid fa-arrow-right"></i>
-      </button>
-    </article>
-  `).join('');
-
-  // Methodology Timeline
-  $('methodology-grid').innerHTML = METHODOLOGY_STEPS.map(m => `
-    <div class="card card-hover p-5">
-      <div class="flex items-center justify-between mb-3">
-        <span class="mono text-xs font-bold px-2.5 py-1 rounded" style="background:rgba(57,255,136,.12);color:var(--toxic)">PHASE ${esc(m.num)}</span>
-        <i class="fa-solid fa-arrow-trend-up text-xs" style="color:var(--ice)"></i>
-      </div>
-      <h3 class="h-font text-lg font-bold text-white">${esc(m.title)}</h3>
-      <p class="text-xs mt-2 leading-relaxed" style="color:var(--muted)">${esc(m.desc)}</p>
-    </div>
-  `).join('');
-
-  // Industries Grid
-  $('industries-grid').innerHTML = INDUSTRIES_DATA.map(ind => `
-    <div class="card card-hover p-5">
-      <i class="fa-solid ${esc(ind.icon)} text-lg mb-3" style="color:var(--ice)"></i>
-      <h3 class="h-font text-base font-bold text-white">${esc(ind.name)}</h3>
-      <p class="text-xs mt-1.5 leading-relaxed" style="color:var(--muted)">${esc(ind.desc)}</p>
-    </div>
-  `).join('');
-
-  // Trust Center Sections (Verified-Only Rendering)
-  $('tc-certs-grid').innerHTML = activeCreds.map(c => `
-    <div class="p-4 rounded-xl" style="background:var(--steel);border:1px solid var(--line)">
-      <div class="font-bold text-white text-sm">${esc(c.name)}</div>
-      <div class="text-[11px] mt-1" style="color:var(--muted)">${esc(c.summary)}</div>
-    </div>
-  `).join('');
-
-  const activeFrameworks = trust.frameworks.filter(f => f.verified);
-  $('tc-frameworks-panel').classList.toggle('hidden', activeFrameworks.length === 0);
-  $('tc-frameworks-grid').innerHTML = activeFrameworks.map(f => `
-    <div class="p-3.5 rounded-xl flex items-center gap-3" style="background:var(--steel);border:1px solid var(--line)">
-      <img src="${esc(f.logo)}" alt="${esc(f.name)}" style="height:28px" onerror="this.style.display='none'">
-      <div>
-        <div class="text-xs font-bold text-white">${esc(f.name)}</div>
-        <div class="text-[11px]" style="color:var(--ice)">${esc(f.label)}</div>
-      </div>
-    </div>
-  `).join('');
-
-  const activePentesters = trust.pentesterCerts.filter(p => p.verified);
-  $('tc-pentesters-panel').classList.toggle('hidden', activePentesters.length === 0);
-  $('tc-pentesters-grid').innerHTML = activePentesters.map(p => `
-    <div class="px-3.5 py-2 rounded-xl flex items-center gap-2.5" style="background:var(--steel);border:1px solid var(--line)">
-      <img src="${esc(p.logo)}" alt="${esc(p.name)}" style="height:28px" onerror="this.style.display='none'">
-      <div>
-        <div class="mono text-xs font-bold text-white">${esc(p.name)}</div>
-        <div class="text-[10px]" style="color:var(--muted)">${esc(p.full)}</div>
-      </div>
-    </div>
-  `).join('');
-
-  const activePress = trust.press.filter(p => p.verified);
-  $('tc-press-panel').classList.toggle('hidden', activePress.length === 0);
-  $('tc-press-grid').innerHTML = activePress.map(p => `
-    <div class="inline-flex items-center gap-2">
-      <img src="${esc(p.logo)}" alt="${esc(p.name)}" style="height:26px" onerror="this.style.display='none'">
-      <span class="text-xs font-semibold text-white">${esc(p.name)}</span>
-    </div>
-  `).join('');
-
-  // Engagement Models
-  $('engagement-models-grid').innerHTML = ENGAGEMENT_MODELS.map(m => {
-    const fromVal = CONFIG.pricing[m.priceKey];
-    return `
-      <div class="card card-hover p-6 flex flex-col justify-between" style="${m.featured ? 'border-color:rgba(57,255,136,.55);box-shadow:0 0 36px rgba(57,255,136,.12)' : ''}">
-        <div>
-          <span class="pill ${m.featured ? 'pill-ok' : 'pill-ice'}">${esc(m.badge)}</span>
-          <h3 class="h-font text-2xl font-bold text-white mt-3">${esc(m.name)}</h3>
-          <div class="mono text-sm font-bold mt-2" style="color:var(--toxic)">${fromVal ? 'From ' + esc(fromVal) : 'Scoped Quote'}</div>
-          <p class="text-xs mt-2.5 leading-relaxed" style="color:var(--muted)">${esc(m.summary)}</p>
-          <ul class="mt-4 space-y-2 text-xs" style="color:#cbd5e1">
-            ${m.features.map(f => `<li class="flex items-start gap-2"><i class="fa-solid fa-check mt-0.5" style="color:var(--toxic)"></i><span>${esc(f)}</span></li>`).join('')}
-          </ul>
-        </div>
-        <button class="btn ${m.featured ? 'btn-toxic' : 'btn-ghost'} w-full mt-6" onclick="openQuoteWizard(true)">Request Scoped Quote</button>
-      </div>
-    `;
-  }).join('');
-
-  // FAQ Accordion
-  $('faq-accordion').innerHTML = DEFAULT_FAQS.map(([q, a], idx) => `
-    <div class="panel overflow-hidden">
-      <button type="button" class="w-full px-5 py-4 flex items-center justify-between gap-4 text-left bg-transparent border-0 cursor-pointer" aria-expanded="false" aria-controls="faq-body-${idx}" onclick="toggleFaq(${idx}, this)">
-        <span class="font-semibold text-sm text-white">${esc(q)}</span>
-        <i class="fa-solid fa-chevron-down text-xs transition-transform" style="color:var(--toxic)"></i>
-      </button>
-      <div id="faq-body-${idx}" class="hidden px-5 pb-4 text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">${esc(a)}</div>
-    </div>
-  `).join('');
-
-  $('footer-msme-id').textContent = CONFIG.company.msmeNumber;
-}
-
-function toggleFaq(idx, btn) {
-  const body = $('faq-body-' + idx);
-  const open = body.classList.toggle('hidden');
-  btn.setAttribute('aria-expanded', String(!open));
-  const icon = btn.querySelector('i');
-  if (icon) icon.style.transform = open ? '' : 'rotate(180deg)';
-}
-
-/* Attack Surface Explorer */
-let activeSurfaceId = 'contracts';
-function renderSurfaceExplorer() {
-  const nodesG = $('radar-nodes');
-  const tabsEl = $('surface-tabs');
-  if (!nodesG || !tabsEl) return;
-
-  nodesG.innerHTML = SURFACE_LAYERS.map(l => {
-    const on = l.id === activeSurfaceId;
-    return `
-      <g class="cursor-pointer" role="button" tabindex="0" aria-label="Inspect ${esc(l.name)}" onclick="selectSurface('${esc(l.id)}')" onkeydown="if(event.key==='Enter'||event.key===' ')selectSurface('${esc(l.id)}')">
-        ${on ? `<circle class="node-pulse" cx="${l.cx}" cy="${l.cy}" r="10" fill="none" stroke="${l.color}" stroke-width="2"/>` : ''}
-        <circle cx="${l.cx}" cy="${l.cy}" r="${on ? 11 : 8}" fill="${on ? l.color : '#131B26'}" stroke="${l.color}" stroke-width="2.5"/>
-        <text x="${l.cx}" y="${l.cy + 24}" text-anchor="middle" fill="#E6EDF3" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">${esc(l.name)}</text>
-      </g>
-    `;
-  }).join('');
-
-  tabsEl.innerHTML = SURFACE_LAYERS.map(l => `
-    <button type="button" role="tab" aria-selected="${l.id === activeSurfaceId}" class="btn btn-xs ${l.id === activeSurfaceId ? 'btn-toxic' : 'btn-ghost'}" onclick="selectSurface('${esc(l.id)}')">${esc(l.name)}</button>
-  `).join('');
-
-  const cur = SURFACE_LAYERS.find(l => l.id === activeSurfaceId) || SURFACE_LAYERS[0];
-  $('surface-detail').innerHTML = `
-    <div class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3" style="border-bottom:1px solid var(--line)">
-        <div>
-          <span class="mono text-xs uppercase" style="color:${cur.color}">ATTACK VECTOR LAYER</span>
-          <h3 class="h-font text-2xl font-bold text-white mt-0.5">${esc(cur.name)}</h3>
-        </div>
-        <button class="btn btn-toxic btn-sm" onclick="openQuoteWizard(true)">Scope This Layer</button>
-      </div>
-      <div>
-        <div class="mono text-xs uppercase font-bold mb-2" style="color:var(--breach)">Typical High-Impact Findings</div>
-        <ul class="space-y-1.5 text-xs sm:text-sm" style="color:#cbd5e1">
-          ${cur.findings.map(f => `<li class="flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation mt-1 text-xs" style="color:var(--hazard)"></i><span>${esc(f)}</span></li>`).join('')}
-        </ul>
-      </div>
-      <div class="grid sm:grid-cols-2 gap-4 pt-2">
-        <div class="p-4 rounded-xl" style="background:var(--steel);border:1px solid var(--line)">
-          <div class="mono text-[11px] uppercase font-bold mb-1.5" style="color:var(--ice)">Our Test Approach</div>
-          <p class="text-xs leading-relaxed" style="color:#cbd5e1">${esc(cur.approach)}</p>
-        </div>
-        <div class="p-4 rounded-xl" style="background:var(--steel);border:1px solid var(--line)">
-          <div class="mono text-[11px] uppercase font-bold mb-1.5" style="color:var(--toxic)">Concrete Deliverables</div>
-          <ul class="space-y-1 text-xs" style="color:#cbd5e1">
-            ${cur.deliverables.map(d => `<li>• ${esc(d)}</li>`).join('')}
-          </ul>
-        </div>
-      </div>
-    </div>
-  `;
-}
-function selectSurface(id) { activeSurfaceId = id; renderSurfaceExplorer(); }
-
-function openServiceDetail(id) {
-  const s = SERVICES_DATA.find(x => x.id === id);
-  if (!s) return;
-  $('svc-modal-cat').textContent = 'Security Audit Capability';
-  $('svc-modal-title').textContent = s.title;
-  $('svc-modal-body').innerHTML = `
-    <p style="color:#cbd5e1">${esc(s.tagline)}</p>
-    <div class="grid sm:grid-cols-2 gap-4">
-      <div class="p-4 rounded-xl" style="background:var(--steel);border:1px solid var(--line)">
-        <div class="mono text-xs font-bold uppercase mb-2" style="color:var(--toxic)">What We Test</div>
-        <ul class="space-y-1.5 text-xs" style="color:#cbd5e1">${s.bullets.map(b => `<li>› ${esc(b)}</li>`).join('')}</ul>
-      </div>
-      <div class="p-4 rounded-xl" style="background:var(--steel);border:1px solid var(--line)">
-        <div class="mono text-xs font-bold uppercase mb-2" style="color:var(--ice)">Deliverables</div>
-        <ul class="space-y-1.5 text-xs" style="color:#cbd5e1">${s.deliverables.map(d => `<li>✓ ${esc(d)}</li>`).join('')}</ul>
-      </div>
-    </div>
-  `;
-  $('svc-modal-quote-btn').onclick = () => {
-    closeModal('modal-service');
-    openQuoteWizard(false, [s.title]);
-  };
-  openModal('modal-service');
-}
-
-/* Scope Estimator */
-function updateScopeEstimator() {
-  const score = Number($('est-assets').value) + Number($('est-env').value) + Number($('est-stack').value) + Number($('est-comp').value) + Number($('est-time').value);
-  let band = 'Focused Single-Asset Audit (Est. 1–2 Weeks)';
-  let detail = 'Ideal for a discrete smart contract module or single API service. Includes manual review, fuzzing & 1 retest cycle.';
-  if (score >= 6 && score <= 9) {
-    band = 'Standard Protocol / Platform Assessment (Est. 2–4 Weeks)';
-    detail = 'Multi-contract or exchange API + custody architecture review, CVSS v3.1/v4.0 report, PoCs & full remediation retest.';
-  } else if (score >= 10 && score <= 12) {
-    band = 'Comprehensive Multi-Layer Exchange / Ecosystem Audit (Est. 4–6 Weeks)';
-    detail = 'Full on-chain + off-chain + cloud & custody threat assessment with second-reviewer sign-off & regulator summary pack.';
-  } else if (score > 12) {
-    band = 'Enterprise / Multi-Chain Continuous Assurance Program';
-    detail = 'Dedicated multi-engineer squad, accelerated release gates, red-team validation & ongoing PR security reviews.';
-  }
-  $('est-band-label').textContent = band;
-  $('est-band-detail').textContent = detail;
-  return band;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   4. PUBLIC FIRESTORE STREAMS (NOTICES, CASE STUDIES, REVIEWS, POSTS)
-═══════════════════════════════════════════════════════════════════════ */
-const DEFAULT_ADVISORIES = [
-  { id: 'adv-1', title: 'Rules of Engagement & Written Authorisation Mandatory Prior to Active Testing', body: 'All offensive engagements require an executed digital Authorisation-to-Test and mutual NDA in the Client Portal before testing commences.', priority: 'high', date: '2026-10-01', published: true },
-  { id: 'adv-2', title: 'Secret Hygiene Reminder: Never Share Private Keys or API Secrets in Plaintext', body: 'NexaBot® engineers will never ask you to paste private keys, seed phrases or unrotated credentials into portal text fields.', priority: 'normal', date: '2026-10-01', published: true }
-];
-
-function startPublicStreams() {
-  if (!fbReady) {
-    STATE.notices = DEFAULT_ADVISORIES;
-    renderPublicDynamic();
-    return;
-  }
-  publicUnsubs.push(fbDb.collection('settings').doc('public').onSnapshot(snap => {
-    STATE.publicSettings = snap.exists ? snap.data() : {};
-    renderPublicSections();
-    renderPublicDynamic();
-  }, () => {}));
-
-  publicUnsubs.push(fbDb.collection('notices').where('published', '==', true).onSnapshot(snap => {
-    const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    STATE.notices = items.length ? items : DEFAULT_ADVISORIES;
-    renderPublicDynamic();
-  }, () => { STATE.notices = DEFAULT_ADVISORIES; renderPublicDynamic(); }));
-
-  publicUnsubs.push(fbDb.collection('caseStudies').where('published', '==', true).onSnapshot(snap => {
-    STATE.caseStudies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderPublicDynamic();
-  }, () => {}));
-
-  publicUnsubs.push(fbDb.collection('reviews').where('published', '==', true).onSnapshot(snap => {
-    STATE.reviews = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderPublicDynamic();
-  }, () => {}));
-
-  publicUnsubs.push(fbDb.collection('posts').where('published', '==', true).onSnapshot(snap => {
-    STATE.posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderPublicDynamic();
-  }, () => {}));
-}
-
-function renderPublicDynamic() {
-  const showDemo = getEffectiveTrust().showDemoPublic;
-  const filterDemo = arr => arr.filter(x => showDemo || !x.isDemo);
-
-  // Notices Ticker & Modal
-  const notices = filterDemo(STATE.notices).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  $('adv-track').textContent = notices.length
-    ? notices.map(n => `[${(n.priority || 'INFO').toUpperCase()}] ${n.title}`).join('   ///   ') + '   — click to inspect advisories'
-    : 'No active security advisories';
-
-  $('notices-modal-list').innerHTML = notices.map(n => `
-    <div class="p-4 rounded-xl" style="background:var(--steel);border:1px solid ${n.priority === 'high' ? 'rgba(255,46,77,.45)' : 'var(--line)'}">
-      <div class="flex items-center justify-between gap-2">
-        <strong class="text-white text-sm">${esc(n.title)}</strong>
-        <span class="mono text-[11px]" style="color:var(--muted)">${esc(n.date || '')}</span>
-      </div>
-      <p class="mt-1.5 leading-relaxed" style="color:#cbd5e1">${esc(n.body)}</p>
-    </div>
-  `).join('') || '<p style="color:var(--muted)">No active advisories.</p>';
-
-  // Case Studies
-  const cases = filterDemo(STATE.caseStudies);
-  $('case-studies-grid').innerHTML = cases.length ? cases.map(cs => `
-    <article class="card card-hover p-5 flex flex-col justify-between">
-      <div>
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <span class="pill pill-ice">${esc(cs.sector || 'Blockchain')}</span>
-          ${cs.isDemo ? '<span class="pill pill-warn">DEMO SAMPLE</span>' : '<span class="mono text-[10px]" style="color:var(--toxic)">ANONYMISED</span>'}
-        </div>
-        <h3 class="h-font text-lg font-bold text-white">${esc(cs.title)}</h3>
-        <p class="text-xs mt-2 leading-relaxed" style="color:var(--muted)">${esc(cs.summary)}</p>
-      </div>
-      <div class="mt-4 pt-3 flex items-center justify-between text-xs mono" style="border-top:1px solid var(--line);color:var(--toxic)">
-        <span>${esc(cs.outcome || 'Critical & High risks remediated')}</span>
-      </div>
-    </article>
-  `).join('') : `
-    <div class="panel p-6 md:col-span-3 text-center">
-      <div class="mono text-xs" style="color:var(--ice)">ANONYMISED CASE STUDIES</div>
-      <p class="text-xs mt-1" style="color:var(--muted)">Published engagement case studies appear here once approved and anonymised in the Trust Center.</p>
-    </div>
-  `;
-
-  // Client Reviews
-  const revs = filterDemo(STATE.reviews);
-  $('reviews-grid').innerHTML = revs.length ? revs.map(r => `
-    <div class="card p-5 flex flex-col justify-between">
-      <div>
-        <div class="text-xs mb-2" style="color:var(--hazard)">${'★'.repeat(Math.min(5, Math.max(1, Number(r.rating) || 5)))}</div>
-        <p class="text-xs sm:text-sm leading-relaxed" style="color:#cbd5e1">“${esc(r.text)}”</p>
-      </div>
-      <div class="mt-4 pt-3 flex items-center justify-between" style="border-top:1px solid var(--line)">
-        <div>
-          <div class="text-xs font-bold text-white">${esc(r.name)}</div>
-          <div class="text-[11px]" style="color:var(--muted)">${esc(r.company || '')}</div>
-        </div>
-        ${safeUrl(r.sourceUrl) ? `<a href="${esc(safeUrl(r.sourceUrl))}" target="_blank" rel="noopener" class="mono text-[11px]" style="color:var(--ice)">Verify</a>` : ''}
-      </div>
-    </div>
-  `).join('') : '';
-
-  // Threat Intel Posts
-  const posts = filterDemo(STATE.posts);
-  $('posts-grid').innerHTML = posts.length ? posts.map(p => `
-    <article class="card card-hover p-5 flex flex-col justify-between">
-      <div>
-        <div class="flex items-center justify-between gap-2 mb-2">
-          <span class="pill pill-mut">${esc(p.category || 'Research')}</span>
-          <span class="mono text-[11px]" style="color:var(--muted)">${esc(fmtDate(p.createdAt))}</span>
-        </div>
-        <h3 class="h-font text-lg font-bold text-white">${esc(p.title)}</h3>
-        <p class="text-xs mt-2 leading-relaxed" style="color:var(--muted)">${esc(p.excerpt || '')}</p>
-      </div>
-      <button type="button" class="btn btn-ghost btn-xs mt-4 self-start" onclick="openPostReader('${esc(p.id)}')">Read Advisory <i class="fa-solid fa-arrow-right"></i></button>
-    </article>
-  `).join('') : `
-    <div class="panel p-6 md:col-span-3 text-center">
-      <p class="text-xs" style="color:var(--muted)">New security advisories and research notes are published here by the NexaBot® research team.</p>
-    </div>
-  `;
-}
-
-function openPostReader(id) {
-  const p = STATE.posts.find(x => x.id === id);
-  if (!p) return;
-  $('svc-modal-cat').textContent = p.category || 'Threat Intel Research';
-  $('svc-modal-title').textContent = p.title;
-  $('svc-modal-body').innerHTML = `<div class="mono text-xs" style="color:var(--muted)">Published ${esc(fmtDate(p.createdAt))}</div><div class="whitespace-pre-wrap text-xs sm:text-sm leading-relaxed" style="color:#cbd5e1">${esc(p.body || p.excerpt || '')}</div>`;
-  openModal('modal-service');
-}
-
-/* Newsletter Briefing Signup */
-$('briefing-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const email = $('briefing-email').value.trim().toLowerCase();
-  if (!email) return;
-  await guard(async () => {
-    const id = 'sub-' + email.replace(/[^a-z0-9]/g, '_');
-    await store.set('subscribers', id, {
-      email,
-      source: 'threat_intel_briefing',
-      createdAt: new Date().toISOString()
-    });
-    e.target.reset();
-    toast('Subscribed to Threat Intel Briefing', 'You will receive periodic vulnerability advisories.', 'ok');
-  });
-});
-
-/* Sample Report Modal */
-function openSampleReportModal() {
-  showBanner('sample-alert', '');
-  openModal('modal-sample');
-}
-$('sample-lead-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  if ($('sl-hp').value) return; // Honeypot
-  const name = $('sl-name').value.trim();
-  const email = $('sl-email').value.trim().toLowerCase();
-  const company = $('sl-org').value.trim();
-  const focus = $('sl-focus').value;
-  await guard(async () => {
-    const id = 'LEAD-' + Date.now();
-    await store.set('leads', id, {
-      id,
-      name,
-      email,
-      company,
-      services: [focus],
-      assetType: focus,
-      source: 'sample_report_request',
-      status: 'New',
-      notes: [],
-      createdAt: new Date().toISOString()
-    });
-    track('quote_submitted', { source: 'sample_report' });
-    e.target.reset();
-    closeModal('modal-sample');
-    toast('Sample Report Pack Requested', `We have logged your request (${id}) and will dispatch the sample pack to ${email}.`, 'ok');
-  }, msg => showBanner('sample-alert', msg, 'error'));
-});
-
-/* ═══════════════════════════════════════════════════════════════════════
-   5. MULTI-STEP QUOTE WIZARD
-═══════════════════════════════════════════════════════════════════════ */
-let qwCurrentStep = 1;
-function openQuoteWizard(fromEstimator = false, preselectedServices = []) {
-  qwCurrentStep = 1;
-  $('qw-loaded-at').value = String(Date.now());
-  showBanner('quote-alert', '');
-  $('qw-services-list').innerHTML = SERVICES_DATA.map(s => `
-    <label class="flex items-start gap-2.5 p-3 rounded-xl cursor-pointer text-xs" style="background:var(--steel);border:1px solid var(--line)">
-      <input type="checkbox" name="qw-svc" value="${esc(s.title)}" ${preselectedServices.includes(s.title) ? 'checked' : ''} style="accent-color:var(--toxic);margin-top:2px" />
-      <div>
-        <div class="font-bold text-white">${esc(s.title)}</div>
-        <div class="text-[11px] mt-0.5" style="color:var(--muted)">${esc(s.tagline)}</div>
-      </div>
-    </label>
-  `).join('');
-
-  if (STATE.profile) {
-    $('qw-name').value = STATE.profile.name || '';
-    $('qw-email').value = STATE.profile.email || '';
-    $('qw-company').value = STATE.profile.businessName || '';
-    $('qw-country').value = STATE.profile.country || 'US';
-    $('qw-contact').value = STATE.profile.phone || '';
-  }
-  $('qw-est-summary').value = fromEstimator ? updateScopeEstimator() : 'Custom Scoped Proposal';
-  paintQuoteWizard();
-  track('quote_started');
-  openModal('modal-quote');
-}
-
-function paintQuoteWizard() {
-  const labels = ['Contact', 'Services', 'Assets', 'Timeline', 'Consent', 'Booked'];
-  $('quote-stepper').innerHTML = labels.map((l, i) => {
-    const st = i + 1;
-    const active = st === qwCurrentStep;
-    const done = st < qwCurrentStep;
-    return `<div class="py-1.5 px-1 rounded-lg border" style="${active ? 'border-color:var(--toxic);background:rgba(57,255,136,.12);color:var(--toxic)' : done ? 'border-color:rgba(34,211,238,.35);color:var(--ice)' : 'border-color:var(--line);color:var(--muted)'}">${st}. ${l}</div>`;
-  }).join('');
-
-  document.querySelectorAll('.qw-step').forEach(el => {
-    el.classList.toggle('hidden', Number(el.dataset.step) !== qwCurrentStep);
-  });
-
-  $('qw-nav-footer').classList.toggle('hidden', qwCurrentStep === 6);
-  $('qw-prev-btn').disabled = qwCurrentStep === 1;
-  $('qw-next-btn').classList.toggle('hidden', qwCurrentStep >= 5);
-  $('qw-submit-btn').classList.toggle('hidden', qwCurrentStep !== 5);
-}
-
-function stepQuoteWizard(delta) {
-  showBanner('quote-alert', '');
-  if (delta > 0) {
-    if (qwCurrentStep === 1) {
-      if (!$('qw-name').value.trim() || !$('qw-email').value.trim() || !$('qw-company').value.trim()) {
-        showBanner('quote-alert', 'Please complete your name, work email and company/protocol name.', 'error');
-        return;
+      70% {
+        box-shadow: 0 0 0 14px rgba(56, 189, 248, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
       }
     }
-    if (qwCurrentStep === 2) {
-      const svcs = [...document.querySelectorAll('input[name="qw-svc"]:checked')];
-      if (!svcs.length) {
-        showBanner('quote-alert', 'Select at least one audit or security service.', 'error');
-        return;
+
+    /* $100 Discount Badge + Live Countdown */
+    .offer-card {
+      background: rgba(14, 22, 38, 0.88);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 18px;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+
+    .discount-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #ecfeff;
+      background: rgba(8, 145, 178, 0.25);
+      border: 1px solid var(--neon);
+      margin-bottom: 14px;
+      animation: neonGlow 1.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes neonGlow {
+      from {
+        box-shadow: 0 0 8px rgba(34, 211, 238, 0.35), inset 0 0 6px rgba(34, 211, 238, 0.2);
+      }
+      to {
+        box-shadow: 0 0 20px rgba(34, 211, 238, 0.85), inset 0 0 12px rgba(34, 211, 238, 0.45);
       }
     }
-  }
-  qwCurrentStep = Math.max(1, Math.min(6, qwCurrentStep + delta));
-  paintQuoteWizard();
-}
 
-$('quote-wizard-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  if ($('qw-hp').value) return; // Honeypot
-  const elapsed = Date.now() - Number($('qw-loaded-at').value || 0);
-  if (elapsed < 1800) {
-    showBanner('quote-alert', 'Please review your scope details before submitting.', 'error');
-    return;
-  }
-  if (!$('qw-auth-consent').checked) {
-    showBanner('quote-alert', 'Please confirm you are authorised to request security testing for these assets.', 'error');
-    return;
-  }
-  const services = [...document.querySelectorAll('input[name="qw-svc"]:checked')].map(x => x.value);
-  const id = 'LEAD-' + Math.floor(100000 + Math.random() * 900000);
-  const payload = {
-    id,
-    name: $('qw-name').value.trim(),
-    email: $('qw-email').value.trim().toLowerCase(),
-    company: $('qw-company').value.trim(),
-    roleTitle: $('qw-role').value.trim(),
-    country: $('qw-country').value,
-    contactHandle: $('qw-contact').value.trim(),
-    services,
-    assetType: $('qw-asset-type').value,
-    assetCount: $('qw-asset-count').value.trim(),
-    environment: $('qw-env').value,
-    chains: $('qw-chains').value.trim(),
-    targets: $('qw-targets').value.trim(),
-    driver: $('qw-driver').value,
-    targetDate: $('qw-target-date').value,
-    indicativeBand: $('qw-est-summary').value,
-    notes: $('qw-notes').value.trim(),
-    authorisedConsent: true,
-    source: 'quote_wizard',
-    status: 'New',
-    assignee: '',
-    notesLog: [],
-    createdAt: new Date().toISOString()
-  };
-
-  const btn = $('qw-submit-btn');
-  btn.disabled = true;
-  await guard(async () => {
-    await store.set('leads', id, payload);
-    track('quote_submitted', { services_count: services.length });
-    $('qw-ref-code').textContent = id;
-    const calF = $('qw-cal-frame');
-    if (calF && !calF.src) calF.src = calF.dataset.src;
-    qwCurrentStep = 6;
-    paintQuoteWizard();
-    toast('Quote Request Submitted', `Reference ${id} has been assigned to engineering triage.`, 'ok');
-  }, msg => showBanner('quote-alert', msg, 'error'));
-  btn.disabled = false;
-});
-
-/* ═══════════════════════════════════════════════════════════════════════
-   6. AUTHENTICATION & STRICT ROLE RESOLUTION (roles/{uid} SEPARATE)
-═══════════════════════════════════════════════════════════════════════ */
-const authSvc = {
-  open(portalType = 'client', mode = 'login') {
-    showBanner('auth-alert', '');
-    $('auth-mode').value = portalType === 'staff' ? 'login' : mode;
-    setAuthPortal(portalType);
-    openModal('modal-auth');
-  },
-
-  async resolveUserContext(fbUser) {
-    if (!fbUser || !fbReady) {
-      STATE.user = null; STATE.profile = null; STATE.role = 'guest'; STATE.org = null;
-      updateNavAuthUI();
-      return;
+    .countdown-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
     }
-    STATE.user = fbUser;
-    // 1. Read role strictly from roles/{uid} (never client-writable users/{uid})
-    let resolvedRole = 'client';
-    try {
-      const roleSnap = await fbDb.collection('roles').doc(fbUser.uid).get();
-      if (roleSnap.exists && roleSnap.data().role) {
-        resolvedRole = roleSnap.data().role;
+
+    .countdown-timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.05em;
+    }
+
+    /* Sections */
+    section {
+      padding: 68px 20px;
+    }
+
+    .section-title {
+      font-size: 1.75rem;
+      margin-bottom: 12px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    /* Left-to-Right Clients Ribbon + Rotating Emblem */
+    .clients-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      overflow: hidden;
+    }
+
+    .clients-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .client-seal {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px dashed var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-align: center;
+      color: var(--accent);
+      flex-shrink: 0;
+      animation: spinSlow 9s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .ribbon-viewport {
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .ribbon-track {
+      display: flex;
+      gap: 16px;
+      width: max-content;
+      animation: ribbonLeftToRight 24s linear infinite;
+    }
+
+    .ribbon-track:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes ribbonLeftToRight {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0%); }
+    }
+
+    .client-pill {
+      padding: 12px 22px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Sparkling Trustpilot Section */
+    .trust-card {
+      position: relative;
+      background: linear-gradient(135deg, rgba(0, 182, 122, 0.12), rgba(14, 22, 38, 0.95));
+      border: 1px solid rgba(0, 182, 122, 0.4);
+      border-radius: 18px;
+      padding: 28px;
+      overflow: hidden;
+    }
+
+    .sparkle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: #fff;
+      clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+      animation: twinkle 2s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    .sparkle.s1 { top: 18%; left: 14%; animation-delay: 0s; }
+    .sparkle.s2 { top: 28%; right: 18%; animation-delay: 0.6s; }
+    .sparkle.s3 { bottom: 20%; left: 48%; animation-delay: 1.2s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.15; transform: scale(0.7) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.35) rotate(45deg); }
+    }
+
+    .stars {
+      color: var(--star);
+      font-size: 1.35rem;
+      letter-spacing: 3px;
+      margin: 8px 0;
+    }
+
+    /* Scroll Fade-Up */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(44px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .fade-up.vis {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 820px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
       }
-    } catch (e) {
-      console.warn('Role lookup fallback to client:', e);
     }
 
-    // 2. Read user profile
-    const userSnap = await fbDb.collection('users').doc(fbUser.uid).get();
-    const prof = userSnap.exists ? { id: fbUser.uid, ...userSnap.data() } : {
-      id: fbUser.uid,
-      name: fbUser.displayName || fbUser.email.split('@')[0],
-      email: fbUser.email,
-      businessName: 'Client Organisation',
-      country: 'US',
-      orgId: 'org-' + fbUser.uid
-    };
-
-    STATE.profile = prof;
-    STATE.role = resolvedRole;
-
-    // 3. Load Organisation for client users
-    if (resolvedRole === 'client' && prof.orgId) {
-      try {
-        const orgSnap = await fbDb.collection('orgs').doc(prof.orgId).get();
-        if (orgSnap.exists) STATE.org = { id: orgSnap.id, ...orgSnap.data() };
-      } catch (_) {}
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
+  </style>
+</head>
+<body>
 
-    updateNavAuthUI();
-  },
+  <!-- Broadcast Notice Ticker -->
+  <div class="ticker-bar" role="region" aria-label="Announcements">
+    <span class="horn-icon" aria-hidden="true">📣</span>
+    <div class="ticker-track-wrap">
+      <div class="ticker-track">
+        Live Onboarding Open: Deploy custom AI chatbots for WhatsApp Business &amp; Web • Claim $100 off setup before the timer runs out • 24/7 automated lead capture &amp; support •
+      </div>
+    </div>
+  </div>
 
-  async login(email, password, expectedPortal) {
-    const cred = await fbAuth.signInWithEmailAndPassword(email, password);
-    await this.resolveUserContext(cred.user);
-    if (expectedPortal === 'staff' && !isStaffRole(STATE.role)) {
-      await fbAuth.signOut();
-      await this.resolveUserContext(null);
-      throw new Error('This account does not have staff operations privileges.');
-    }
-    if (expectedPortal === 'client' && isStaffRole(STATE.role)) {
-      // Allow staff to navigate to /admin cleanly
-      closeModal('modal-auth');
-      router.go('/admin');
-      return;
-    }
-    closeModal('modal-auth');
-    router.go(isStaffRole(STATE.role) ? '/admin' : '/portal');
-  },
+  <!-- Hero -->
+  <header class="hero">
+    <canvas id="particle-canvas"></canvas>
+    <div class="container">
+      <nav class="nav">
+        <a href="#" class="brand">Nexa<span>Bot</span></a>
+        <div class="cta-group">
+          <a href="#clients" class="btn btn-secondary">Clients</a>
+          <a href="#contact" class="btn btn-primary">Book a Demo</a>
+        </div>
+      </nav>
 
-  async register(form) {
-    const cred = await fbAuth.createUserWithEmailAndPassword(form.email, form.password);
-    const u = cred.user;
-    try { await u.updateProfile({ displayName: form.name }); } catch (_) {}
-    const orgId = 'org-' + u.uid;
-    const now = new Date().toISOString();
-    // Create org and client profile ONLY (never writes to roles/{uid})
-    await store.set('orgs', orgId, {
-      id: orgId,
-      name: form.org,
-      ownerUid: u.uid,
-      members: { [u.uid]: 'Owner' },
-      createdAt: now
-    });
-    await store.set('users', u.uid, {
-      name: form.name,
-      email: form.email,
-      businessName: form.org,
-      country: form.country,
-      phone: form.phone,
-      orgId,
-      showName: false,
-      registeredAt: todayISO()
-    });
-    try { await u.sendEmailVerification(); } catch (_) {}
-    await this.resolveUserContext(u);
-    closeModal('modal-auth');
-    router.go('/portal');
-    toast('Client Account Created', 'Please verify your email address via the link sent to ' + form.email, 'ok');
-  },
-
-  async logout() {
-    stopPortalListeners();
-    try { await fbAuth.signOut(); } catch (_) {}
-    await this.resolveUserContext(null);
-    router.go('/');
-    toast('Signed out', 'Session cleared.', 'info');
-  },
-
-  async sendReset() {
-    const email = $('auth-email').value.trim();
-    if (!email) { showBanner('auth-alert', 'Enter your email address above first.', 'error'); return; }
-    try {
-      await fbAuth.sendPasswordResetEmail(email);
-      showBanner('auth-alert', 'If an account exists for that address, a password reset email has been dispatched.', 'success');
-    } catch (e) {
-      showBanner('auth-alert', humanError(e), 'error');
-    }
-  },
-
-  async resendVerification() {
-    if (!STATE.user) return;
-    await guard(async () => {
-      await STATE.user.sendEmailVerification();
-      toast('Verification Email Sent', 'Check your inbox and click the verification link.', 'ok');
-    });
-  },
-
-  async refreshVerification() {
-    if (!STATE.user) return;
-    await guard(async () => {
-      await STATE.user.reload();
-      STATE.user = fbAuth.currentUser;
-      renderClientPortal();
-      if (STATE.user.emailVerified) toast('Email Verified', 'Full portal actions are now unlocked.', 'ok');
-      else toast('Not Yet Verified', 'Please click the link in your email first.', 'warn');
-    });
-  }
-};
-
-function openAuthModal(portalType = 'client', mode = 'login') {
-  if (STATE.user) {
-    router.go(isStaffRole(STATE.role) ? '/admin' : '/portal');
-    return;
-  }
-  authSvc.open(portalType, mode);
-}
-
-function setAuthPortal(type) {
-  $('auth-portal-type').value = type;
-  if (type === 'staff') $('auth-mode').value = 'login';
-  const isStaff = type === 'staff';
-  $('auth-tab-client').className = `btn btn-sm ${!isStaff ? 'btn-toxic' : 'btn-ghost'}`;
-  $('auth-tab-staff').className = `btn btn-sm ${isStaff ? 'btn-breach' : 'btn-ghost'}`;
-  $('auth-staff-note').classList.toggle('hidden', !isStaff);
-  $('auth-switch-wrap').classList.toggle('hidden', isStaff);
-  paintAuthForm();
-}
-
-function toggleAuthMode() {
-  $('auth-mode').value = $('auth-mode').value === 'login' ? 'register' : 'login';
-  showBanner('auth-alert', '');
-  paintAuthForm();
-}
-
-function paintAuthForm() {
-  const isStaff = $('auth-portal-type').value === 'staff';
-  const isReg = !isStaff && $('auth-mode').value === 'register';
-  $('auth-modal-title').textContent = isStaff ? 'Operations Command Sign In' : (isReg ? 'Register Client Organisation' : 'Client Portal Sign In');
-  $('auth-reg-fields').classList.toggle('hidden', !isReg);
-  $('auth-forgot-wrap').classList.toggle('hidden', isReg);
-  $('auth-submit-btn').textContent = isReg ? 'Create Client Account' : 'Sign In';
-  $('auth-switch-lbl').textContent = isReg ? 'Already have an account?' : 'Need a client portal account?';
-  $('auth-switch-btn').textContent = isReg ? 'Sign In' : 'Register';
-  $('auth-pass').autocomplete = isReg ? 'new-password' : 'current-password';
-}
-
-$('auth-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  showBanner('auth-alert', '');
-  if (!fbReady) { showBanner('auth-alert', 'Authentication service unavailable offline.', 'error'); return; }
-  const portalType = $('auth-portal-type').value;
-  const mode = portalType === 'staff' ? 'login' : $('auth-mode').value;
-  const email = $('auth-email').value.trim().toLowerCase();
-  const password = $('auth-pass').value;
-  const btn = $('auth-submit-btn');
-  btn.disabled = true;
-  await guard(async () => {
-    if (mode === 'register') {
-      const name = $('reg-name').value.trim();
-      const org = $('reg-org').value.trim();
-      if (!name || !org) throw new Error('Full name and organisation name are required.');
-      await authSvc.register({
-        name,
-        org,
-        country: $('reg-country').value,
-        phone: $('reg-phone').value.trim(),
-        email,
-        password
-      });
-    } else {
-      await authSvc.login(email, password, portalType);
-    }
-  }, msg => showBanner('auth-alert', msg, 'error'));
-  btn.disabled = false;
-});
-
-function updateNavAuthUI() {
-  const loggedIn = !!STATE.user;
-  $('nav-guest-actions').classList.toggle('hidden', loggedIn);
-  $('nav-auth-actions').classList.toggle('hidden', !loggedIn);
-  if (loggedIn && STATE.profile) {
-    $('nav-user-pill').textContent = `${STATE.profile.name} · ${STATE.role.toUpperCase()}`;
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   7. CLIENT SECURITY PORTAL (#/portal)
-═══════════════════════════════════════════════════════════════════════ */
-let currentClientTab = 'overview';
-
-function startClientPortalListeners() {
-  stopPortalListeners();
-  if (!STATE.user || !STATE.profile) return;
-  const orgId = STATE.profile.orgId || ('org-' + STATE.user.uid);
-  const uid = STATE.user.uid;
-
-  activeUnsubs.push(fbDb.collection('engagements').where('orgId', '==', orgId).onSnapshot(s => {
-    STATE.cEngagements = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!STATE.cSelectedEngId && STATE.cEngagements.length) STATE.cSelectedEngId = STATE.cEngagements[0].id;
-    renderClientPortal();
-  }, err => console.warn(err)));
-
-  activeUnsubs.push(fbDb.collection('findings').where('orgId', '==', orgId).where('published', '==', true).onSnapshot(s => {
-    STATE.cFindings = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderClientPortal();
-  }, err => console.warn(err)));
-
-  activeUnsubs.push(fbDb.collection('reports').where('orgId', '==', orgId).where('published', '==', true).onSnapshot(s => {
-    STATE.cReports = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderClientPortal();
-  }, err => console.warn(err)));
-
-  activeUnsubs.push(fbDb.collection('invoices').where('orgId', '==', orgId).onSnapshot(s => {
-    STATE.cInvoices = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderClientPortal();
-  }, err => console.warn(err)));
-
-  activeUnsubs.push(fbDb.collection('tickets').where('orgId', '==', orgId).onSnapshot(s => {
-    STATE.cTickets = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderClientPortal();
-  }, err => console.warn(err)));
-
-  activeUnsubs.push(fbDb.collection('acceptances').where('uid', '==', uid).onSnapshot(s => {
-    STATE.cAcceptances = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderClientPortal();
-  }, err => console.warn(err)));
-
-  activeUnsubs.push(fbDb.collection('notifications').where('uid', '==', uid).onSnapshot(s => {
-    STATE.cNotifications = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderClientPortal();
-  }, err => console.warn(err)));
-}
-
-function clientTab(tabName) {
-  currentClientTab = tabName;
-  document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('on', b.dataset.ctab === tabName));
-  renderClientPortal();
-  if (tabName === 'billing') setTimeout(mountPayPalButtons, 250);
-}
-
-function mountPayPalButtons() {
-  const container = $('paypal-container-94RBZUQRBPN3E');
-  if (!container || paypalMounted) return;
-  if (window.paypal && window.paypal.HostedButtons) {
-    try {
-      window.paypal.HostedButtons({ hostedButtonId: '94RBZUQRBPN3E' }).render('#paypal-container-94RBZUQRBPN3E');
-      paypalMounted = true;
-    } catch (_) {}
-  }
-}
-
-function renderClientPortal() {
-  if (!STATE.profile) return;
-  const verified = !!(STATE.user && STATE.user.emailVerified);
-  $('c-verify-banner').classList.toggle('hidden', verified);
-  $('c-org-name').textContent = (STATE.org && STATE.org.name) || STATE.profile.businessName || 'Client Organisation';
-  $('c-user-sub').textContent = STATE.profile.email || '';
-
-  // Sidebar Badges
-  $('c-badge-eng').textContent = STATE.cEngagements.length;
-  const openFinds = STATE.cFindings.filter(f => ['Open', 'In Remediation'].includes(f.status));
-  $('c-badge-find').textContent = openFinds.length;
-  const unreadNotifs = STATE.cNotifications.filter(n => !n.read).length;
-  $('c-badge-notif').innerHTML = unreadNotifs ? `<span class="pill pill-ok">${unreadNotifs}</span>` : '';
-
-  const mount = $('client-tab-mount');
-  if (!mount) return;
-
-  if (currentClientTab === 'overview') {
-    const sevCounts = { Critical: 0, High: 0, Medium: 0, Low: 0, Info: 0 };
-    STATE.cFindings.forEach(f => { if (sevCounts[f.severity] !== undefined) sevCounts[f.severity]++; });
-    const unpaidInvs = STATE.cInvoices.filter(i => ['Unpaid', 'Overdue'].includes(i.status));
-    const unsignedEngs = STATE.cEngagements.filter(e => !e.ndaAccepted || !e.rulesAccepted);
-
-    // Onboarding Checklist
-    const checks = [
-      ['Verify email address', verified],
-      ['Complete organisation profile', !!(STATE.profile.phone && STATE.profile.businessName)],
-      ['Accept NDA & Authorisation-to-Test', STATE.cEngagements.some(e => e.ndaAccepted && e.rulesAccepted)],
-      ['Submit scope & target assets', STATE.cEngagements.some(e => Array.isArray(e.assets) && e.assets.length > 0)],
-      ['Settle deposit / active invoice', STATE.cInvoices.some(i => i.status === 'Paid')],
-      ['Review published findings & report', STATE.cReports.length > 0],
-      ['Request remediation retest', STATE.cFindings.some(f => ['Ready for Retest', 'Closed'].includes(f.status))]
-    ];
-
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="hero-grid">
         <div>
-          <h1 class="h-font text-2xl sm:text-3xl font-bold text-white">Security Posture Overview</h1>
-          <p class="text-xs mt-0.5" style="color:var(--muted)">Live engagement telemetry, severity distribution and action items.</p>
-        </div>
-        <div class="flex gap-2">
-          <button class="btn btn-toxic btn-sm" onclick="openQuoteWizard(false)"><i class="fa-solid fa-plus"></i> Request New Audit</button>
-          <button class="btn btn-ghost btn-sm" onclick="clientTab('tickets')"><i class="fa-solid fa-headset"></i> Message Auditors</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Active Engagements</div><div class="h-font text-2xl font-extrabold text-white mt-1">${STATE.cEngagements.length}</div></div>
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Critical / High Open</div><div class="h-font text-2xl font-extrabold mt-1" style="color:var(--breach)">${sevCounts.Critical + sevCounts.High}</div></div>
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Total Findings</div><div class="h-font text-2xl font-extrabold text-white mt-1">${STATE.cFindings.length}</div></div>
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Published Reports</div><div class="h-font text-2xl font-extrabold mt-1" style="color:var(--toxic)">${STATE.cReports.length}</div></div>
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Unpaid Invoices</div><div class="h-font text-2xl font-extrabold mt-1" style="color:var(--hazard)">${unpaidInvs.length}</div></div>
-      </div>
-
-      <div class="grid lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-5 panel p-5">
-          <h3 class="h-font text-base font-bold text-white mb-3">Findings by Severity</h3>
-          <div style="height:220px"><canvas id="c-sev-chart"></canvas></div>
-        </div>
-        <div class="lg:col-span-7 panel p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="h-font text-base font-bold text-white">Action Required &amp; Onboarding</h3>
-            <span class="pill pill-ok">${checks.filter(x => x[1]).length}/${checks.length} COMPLETE</span>
-          </div>
-          ${unsignedEngs.map(e => `
-            <div class="p-3 rounded-xl flex items-center justify-between gap-2 text-xs" style="background:rgba(255,46,77,.1);border:1px solid rgba(255,46,77,.35)">
-              <span class="text-white"><i class="fa-solid fa-file-signature mr-1.5" style="color:var(--breach)"></i> Sign NDA &amp; Authorisation-to-Test for <strong>${esc(e.title)}</strong></span>
-              <button class="btn btn-breach btn-xs" onclick="clientTab('roe')">Sign Now</button>
-            </div>
-          `).join('')}
-          ${unpaidInvs.map(inv => `
-            <div class="p-3 rounded-xl flex items-center justify-between gap-2 text-xs" style="background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.35)">
-              <span class="text-white"><i class="fa-solid fa-file-invoice-dollar mr-1.5" style="color:var(--hazard)"></i> Invoice <strong>${esc(inv.number || inv.id)}</strong> (${fmtMoney(inv.amount, inv.currency)}) is ${esc(inv.status)}</span>
-              <button class="btn btn-toxic btn-xs" onclick="clientTab('billing')">Pay / Reference</button>
-            </div>
-          `).join('')}
-          <div class="grid sm:grid-cols-2 gap-2 pt-1">
-            ${checks.map(([label, ok]) => `
-              <div class="p-2.5 rounded-lg flex items-center gap-2 text-xs" style="background:var(--steel);border:1px solid var(--line)">
-                <i class="fa-solid ${ok ? 'fa-circle-check' : 'fa-circle'}" style="color:${ok ? 'var(--toxic)' : 'var(--muted)'}"></i>
-                <span class="${ok ? 'text-white' : ''}" style="${ok ? '' : 'color:var(--muted)'}">${esc(label)}</span>
-              </div>
-            `).join('')}
+          <h1>Conversational AI That Converts Around the Clock</h1>
+          <p>
+            NexaBot builds smart, responsive AI chat assistants for modern businesses—capturing leads,
+            answering customer questions instantly, and automating workflows without slowing down your team.
+          </p>
+          <div class="cta-group">
+            <a href="#contact" class="btn btn-primary btn--pulse">Launch Your Bot</a>
+            <a href="#trustpilot" class="btn btn-secondary">See Reviews</a>
           </div>
         </div>
+
+        <aside class="offer-card" aria-label="Special Offer">
+          <div class="discount-badge">$100 OFF SETUP</div>
+          <p class="countdown-label">Offer window closes in:</p>
+          <div id="countdown" class="countdown-timer">02:59:59</div>
+          <p style="color: var(--muted); font-size: 0.9rem; margin-top: 12px;">
+            Includes custom conversation flow, brand styling, and launch support.
+          </p>
+        </aside>
       </div>
-    `;
-    renderClientSeverityChart(sevCounts);
-    return;
-  }
+    </div>
+  </header>
 
-  if (currentClientTab === 'engagements') {
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Security Engagements</h1>
-          <p class="text-xs" style="color:var(--muted)">Track your audit lifecycle from Scoping through Retest and Closure.</p>
-        </div>
-        <button class="btn btn-toxic btn-sm" onclick="openQuoteWizard(false)"><i class="fa-solid fa-plus"></i> Request Engagement</button>
-      </div>
-      ${STATE.cEngagements.length ? STATE.cEngagements.map(eng => {
-        const idx = Number(eng.stageIndex) || 0;
-        return `
-          <div class="panel p-5 space-y-4">
-            <div class="flex flex-wrap items-start justify-between gap-3 pb-3" style="border-bottom:1px solid var(--line)">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="mono text-xs text-white font-bold">${esc(eng.id)}</span>
-                  <span class="pill pill-ice">${esc(ENGAGEMENT_STAGES[idx] || 'Scoping')}</span>
-                  ${eng.ndaAccepted && eng.rulesAccepted ? '<span class="pill pill-ok">NDA &amp; RoE Signed</span>' : '<span class="pill pill-bad">RoE Pending</span>'}
-                </div>
-                <h3 class="h-font text-xl font-bold text-white mt-1">${esc(eng.title)}</h3>
-                <div class="text-xs mt-1" style="color:var(--muted)">Services: ${(eng.services || []).map(esc).join(' · ') || 'Security Audit'}</div>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button class="btn btn-ghost btn-xs" onclick="STATE.cSelectedEngId='${esc(eng.id)}';clientTab('scope')">Manage Scope</button>
-                <button class="btn btn-ghost btn-xs" onclick="STATE.cSelectedEngId='${esc(eng.id)}';clientTab('roe')">NDA &amp; RoE</button>
-                <button class="btn btn-ice btn-xs" onclick="clientTab('findings')">View Findings</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-              ${ENGAGEMENT_STAGES.map((st, i) => `
-                <div class="p-2.5 rounded-xl text-center border" style="${i < idx ? 'background:rgba(57,255,136,.1);border-color:rgba(57,255,136,.35);color:var(--toxic)' : i === idx ? 'background:rgba(34,211,238,.14);border-color:var(--ice);color:#fff' : 'background:var(--steel);border-color:var(--line);color:var(--muted)'}">
-                  <div class="mono text-[10px] font-bold">${i < idx ? '✓ DONE' : '0' + (i + 1)}</div>
-                  <div class="text-[11px] font-semibold mt-0.5 leading-tight">${esc(st)}</div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
-      }).join('') : `
-        <div class="panel p-8 text-center space-y-3">
-          <i class="fa-solid fa-shield-halved text-3xl" style="color:var(--ice)"></i>
-          <h3 class="h-font text-lg font-bold text-white">No Active Engagements Yet</h3>
-          <p class="text-xs max-w-md mx-auto" style="color:var(--muted)">Submit a scoped quote request or book a 15-minute engineering call to initiate your first audit.</p>
-          <button class="btn btn-toxic btn-sm" onclick="openQuoteWizard(false)">Request an Audit Quote</button>
-        </div>
-      `}
-    `;
-    return;
-  }
-
-  if (currentClientTab === 'scope') {
-    const eng = STATE.cEngagements.find(e => e.id === STATE.cSelectedEngId) || STATE.cEngagements[0];
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Scope &amp; Asset Intake</h1>
-        <p class="text-xs" style="color:var(--muted)">Define target domains, APIs, smart contract addresses, repositories, IP allow-lists and test windows.</p>
-      </div>
-      ${!eng ? `<div class="panel p-6 text-xs" style="color:var(--muted)">An active engagement is required before submitting scope. <button class="btn btn-toxic btn-xs ml-2" onclick="openQuoteWizard(false)">Request Quote</button></div>` : `
-        <div class="panel p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <label class="lbl" for="c-scope-eng-sel">Select Engagement</label>
-              <select id="c-scope-eng-sel" class="inp" onchange="STATE.cSelectedEngId=this.value;clientTab('scope')">
-                ${STATE.cEngagements.map(e => `<option value="${esc(e.id)}" ${e.id === eng.id ? 'selected' : ''}>${esc(e.id)} — ${esc(e.title)}</option>`).join('')}
-              </select>
-            </div>
-            <span class="pill pill-ice">${(eng.assets || []).length} Assets Registered</span>
-          </div>
-
-          <form id="c-add-asset-form" class="grid sm:grid-cols-4 gap-3 pt-2">
-            <div>
-              <label class="lbl">Asset Type</label>
-              <select id="ca-type" class="inp">
-                <option>Smart Contract / Repo</option>
-                <option>REST / WebSocket API</option>
-                <option>Web / Mobile Application</option>
-                <option>Wallet / Custody Service</option>
-                <option>Cloud / Kubernetes Cluster</option>
-              </select>
-            </div>
-            <div>
-              <label class="lbl">Target Identifier / URL / Address *</label>
-              <input id="ca-target" class="inp mono text-xs" required placeholder="0x... or [https://staging.api](https://staging.api)" />
-            </div>
-            <div>
-              <label class="lbl">Chain / Environment</label>
-              <input id="ca-env" class="inp" placeholder="Ethereum Sepolia / Staging" />
-            </div>
-            <div class="flex items-end">
-              <button type="submit" class="btn btn-toxic w-full" ${!verified ? 'disabled' : ''}><i class="fa-solid fa-plus"></i> Add to Scope</button>
-            </div>
-          </form>
-          <div class="secret-warn"><i class="fa-solid fa-triangle-exclamation"></i> Never paste secrets, API keys, or private keys here.</div>
-
-          <div class="overflow-x-auto">
-            <table class="data-tbl">
-              <thead><tr><th>Type</th><th>Target / Commit</th><th>Chain / Environment</th><th>Added</th><th></th></tr></thead>
-              <tbody>
-                ${(eng.assets || []).map((a, idx) => `
-                  <tr>
-                    <td><span class="pill pill-mut">${esc(a.type)}</span></td>
-                    <td class="mono text-xs text-white">${esc(a.target)}</td>
-                    <td class="text-xs">${esc(a.env || '—')}</td>
-                    <td class="text-xs" style="color:var(--muted)">${esc(a.addedAt || '')}</td>
-                    <td class="text-right"><button class="btn btn-breach btn-xs" onclick="removeScopeAsset('${esc(eng.id)}', ${idx})"><i class="fa-solid fa-trash"></i></button></td>
-                  </tr>
-                `).join('') || '<tr><td colspan="5" class="text-center py-4" style="color:var(--muted)">No assets added yet.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-
-          <form id="c-scope-notes-form" class="space-y-3 pt-3" style="border-top:1px solid var(--line)">
-            <div class="grid sm:grid-cols-3 gap-3">
-              <div><label class="lbl">Credential Provisioning Method</label>
-                <select id="cs-cred-method" class="inp">
-                  <option ${(eng.credMethod || '') === 'Request Out-of-Band Secure Channel' ? 'selected' : ''}>Request Out-of-Band Secure Channel</option>
-                  <option ${(eng.credMethod || '') === 'Public / Testnet Repo Only' ? 'selected' : ''}>Public / Testnet Repo Only</option>
-                  <option ${(eng.credMethod || '') === 'Client SSO / Temporary IAM Role' ? 'selected' : ''}>Client SSO / Temporary IAM Role</option>
-                </select>
-              </div>
-              <div><label class="lbl">IP Allow-List / WAF Whitelist Info</label><input id="cs-ip" class="inp" value="${esc(eng.ipAllowlist || '')}" placeholder="Confirm if NexaBot static egress IPs needed" /></div>
-              <div><label class="lbl">Approved Test Window &amp; Emergency Contact</label><input id="cs-window" class="inp" value="${esc(eng.testWindow || '')}" placeholder="24/7 Staging · Ops: @oncall" /></div>
-            </div>
-            <div>
-              <label class="lbl">Architecture &amp; Exclusions Notes</label>
-              <textarea id="cs-notes" class="inp" rows="3" maxlength="4000" placeholder="Out-of-scope third-party endpoints, rate limits, critical invariants…">${esc(eng.scopeNotes || '')}</textarea>
-            </div>
-            <button type="submit" class="btn btn-ice btn-sm" ${!verified ? 'disabled' : ''}>Save Scope Metadata</button>
-          </form>
-        </div>
-      `}
-    `;
-    if (eng) {
-      $('c-add-asset-form').addEventListener('submit', async e => {
-        e.preventDefault();
-        if (!verified) return;
-        const asset = {
-          type: $('ca-type').value,
-          target: $('ca-target').value.trim(),
-          env: $('ca-env').value.trim(),
-          addedAt: todayISO()
-        };
-        await guard(async () => {
-          await store.update('engagements', eng.id, {
-            assets: [...(eng.assets || []), asset]
-          });
-          toast('Asset Added to Scope', asset.target, 'ok');
-        });
-      });
-      $('c-scope-notes-form').addEventListener('submit', async e => {
-        e.preventDefault();
-        if (!verified) return;
-        await guard(async () => {
-          await store.update('engagements', eng.id, {
-            credMethod: $('cs-cred-method').value,
-            ipAllowlist: $('cs-ip').value.trim(),
-            testWindow: $('cs-window').value.trim(),
-            scopeNotes: $('cs-notes').value.trim()
-          });
-          toast('Scope Metadata Saved', 'Engineering team notified.', 'ok');
-        });
-      });
-    }
-    return;
-  }
-
-  if (currentClientTab === 'roe') {
-    const eng = STATE.cEngagements.find(e => e.id === STATE.cSelectedEngId) || STATE.cEngagements[0];
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Authorisation &amp; Rules of Engagement (NDA / RoE)</h1>
-        <p class="text-xs" style="color:var(--muted)">Immutable e-acceptance required before any engagement can advance to the active Testing stage.</p>
-      </div>
-      ${!eng ? `<div class="panel p-6 text-xs" style="color:var(--muted)">No engagements awaiting authorisation.</div>` : `
-        <div class="panel p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <select class="inp max-w-md" onchange="STATE.cSelectedEngId=this.value;clientTab('roe')">
-              ${STATE.cEngagements.map(e => `<option value="${esc(e.id)}" ${e.id === eng.id ? 'selected' : ''}>${esc(e.id)} — ${esc(e.title)}</option>`).join('')}
-            </select>
-            ${eng.ndaAccepted && eng.rulesAccepted
-              ? '<span class="pill pill-ok"><i class="fa-solid fa-lock"></i> Executed &amp; Immutable</span>'
-              : '<span class="pill pill-bad">Signature Required Before Testing</span>'}
-          </div>
-
-          <div class="p-4 rounded-xl text-xs space-y-2 leading-relaxed" style="background:#05070A;border:1px solid var(--line);color:#cbd5e1">
-            <div class="mono font-bold text-white">MUTUAL NDA &amp; AUTHORISATION TO PERFORM SECURITY TESTING (v2026.1)</div>
-            <p>1. <strong>Mutual Confidentiality:</strong> NexaBot Agency Pvt. Ltd.® agrees to hold all source code, architectural documentation, credentials and audit findings in strict confidence under ISO 27001 / AICPA SOC controls.</p>
-            <p>2. <strong>Explicit Legal Authorisation:</strong> The undersigned officer warrants full legal ownership or written third-party authorisation to permit NexaBot® security engineers to conduct vulnerability assessment and penetration testing against all assets registered in engagement <strong>${esc(eng.id)}</strong>.</p>
-            <p>3. <strong>Rules of Engagement:</strong> Testing is governed by the agreed scope, test windows and non-destructive testing boundaries.</p>
-          </div>
-
-          ${eng.ndaAccepted && eng.rulesAccepted ? `
-            <div class="alert-box alert-ok">
-              Executed for <strong>${esc(eng.title)}</strong>. Immutable acceptance record stored in <code class="mono">acceptances</code>.
-            </div>
-          ` : `
-            <form id="c-roe-form" class="space-y-3">
-              <div class="grid sm:grid-cols-2 gap-3">
-                <div><label class="lbl">Authorised Signatory Full Name *</label><input id="roe-name" class="inp" required value="${esc(STATE.profile.name || '')}" /></div>
-                <div><label class="lbl">Corporate Title / Role *</label><input id="roe-title" class="inp" required placeholder="Chief Technology Officer / Director" /></div>
-              </div>
-              <label class="flex items-start gap-2.5 text-xs cursor-pointer" style="color:#e2e8f0">
-                <input id="roe-check" type="checkbox" required style="accent-color:var(--toxic);margin-top:2px" />
-                <span>I execute this Mutual NDA and Authorisation-to-Test on behalf of my organisation and acknowledge that this acceptance record is immutable.</span>
-              </label>
-              <button type="submit" class="btn btn-toxic" ${!verified ? 'disabled' : ''}><i class="fa-solid fa-file-signature"></i> Execute NDA &amp; Authorisation-to-Test</button>
-            </form>
-          `}
-        </div>
-      `}
-    `;
-    const form = $('c-roe-form');
-    if (form && eng) {
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
-        if (!verified) return;
-        const sigName = $('roe-name').value.trim();
-        const sigTitle = $('roe-title').value.trim();
-        const now = new Date().toISOString();
-        const accId = `ACC-${eng.id}-${STATE.user.uid}`;
-        await guard(async () => {
-          await store.set('acceptances', accId, {
-            id: accId,
-            engagementId: eng.id,
-            orgId: eng.orgId,
-            uid: STATE.user.uid,
-            docType: 'NDA_AND_AUTHORISATION_TO_TEST',
-            version: '2026.1',
-            name: sigName,
-            title: sigTitle,
-            at: now
-          });
-          await store.update('engagements', eng.id, {
-            ndaAccepted: true,
-            rulesAccepted: true
-          });
-          toast('NDA & Authorisation Executed', 'Immutable record created.', 'ok');
-        });
-      });
-    }
-    return;
-  }
-
-  if (currentClientTab === 'findings') {
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Findings Tracker</h1>
-          <p class="text-xs" style="color:var(--muted)">Inspect published vulnerabilities, collaborate with auditors and request remediation retests.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button class="btn btn-xs ${STATE.cFindingView === 'table' ? 'btn-toxic' : 'btn-ghost'}" onclick="STATE.cFindingView='table';clientTab('findings')">Table</button>
-          <button class="btn btn-xs ${STATE.cFindingView === 'kanban' ? 'btn-toxic' : 'btn-ghost'}" onclick="STATE.cFindingView='kanban';clientTab('findings')">Kanban</button>
-          <button class="btn btn-ghost btn-xs" onclick="exportClientFindingsCSV()"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
-        </div>
-      </div>
-
-      ${STATE.cFindingView === 'kanban' ? renderClientFindingsKanban() : `
-        <div class="panel overflow-x-auto">
-          <table class="data-tbl">
-            <thead><tr><th>Severity</th><th>CVSS</th><th>Finding &amp; CWE/SWC</th><th>Affected Asset</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
-            <tbody>
-              ${STATE.cFindings.map(f => `
-                <tr>
-                  <td>${sevBadge(f.severity)}</td>
-                  <td class="mono text-xs text-white">${esc(f.cvss || '—')}</td>
-                  <td>
-                    <div class="font-bold text-white">${esc(f.title)}</div>
-                    <div class="mono text-[11px]" style="color:var(--muted)">${esc(f.cwe || '')}</div>
-                  </td>
-                  <td class="mono text-xs">${esc(f.asset || '—')}</td>
-                  <td><span class="pill pill-ice">${esc(f.status || 'Open')}</span></td>
-                  <td class="text-right whitespace-nowrap space-x-1">
-                    <button class="btn btn-ghost btn-xs" onclick="openClientFindingDetail('${esc(f.id)}')">Inspect &amp; Thread</button>
-                    ${['Open', 'In Remediation'].includes(f.status) ? `<button class="btn btn-toxic btn-xs" onclick="requestFindingRetest('${esc(f.id)}')">Mark Fixed · Retest</button>` : ''}
-                  </td>
-                </tr>
-              `).join('') || '<tr><td colspan="6" class="text-center py-8" style="color:var(--muted)">No published findings yet.</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      `}
-    `;
-    return;
-  }
-
-  if (currentClientTab === 'reports') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Reports Vault</h1>
-        <p class="text-xs" style="color:var(--muted)">Access versioned Executive Summaries, Technical Audit Reports and Retest Attestation Letters via encrypted Firebase Storage.</p>
-      </div>
-      <div class="grid md:grid-cols-2 gap-4">
-        ${STATE.cReports.length ? STATE.cReports.map(r => `
-          <div class="card p-5 flex flex-col justify-between gap-4">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="pill pill-ok">${esc(r.type || 'Technical Report')} · v${esc(r.version || '1.0')}</span>
-                <span class="mono text-[11px]" style="color:var(--muted)">${esc(fmtDate(r.createdAt))}</span>
-              </div>
-              <h3 class="h-font text-lg font-bold text-white mt-2">${esc(r.title || ('Engagement ' + r.engagementId))}</h3>
-              <div class="mono text-[11px] mt-1" style="color:var(--ice)">Watermark: Confidential — Prepared for ${esc((STATE.org && STATE.org.name) || STATE.profile.businessName)}</div>
-            </div>
-            <button class="btn btn-toxic btn-sm self-start" ${!verified ? 'disabled' : ''} onclick="downloadPublishedReport('${esc(r.id)}')"><i class="fa-solid fa-download"></i> Download Verified Report</button>
-          </div>
-        `).join('') : `
-          <div class="panel p-8 md:col-span-2 text-center space-y-2">
-            <i class="fa-solid fa-file-shield text-2xl" style="color:var(--muted)"></i>
-            <div class="font-bold text-white text-sm">Pending Publication</div>
-            <p class="text-xs" style="color:var(--muted)">Reports appear here once second-reviewer QA is completed and published by your lead auditor.</p>
-          </div>
-        `}
-      </div>
-    `;
-    return;
-  }
-
-  if (currentClientTab === 'retests') {
-    const candidates = STATE.cFindings.filter(f => ['Open', 'In Remediation'].includes(f.status));
-    const activeRetests = STATE.cFindings.filter(f => ['Ready for Retest', 'Closed'].includes(f.status));
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Remediation Retest Requests</h1>
-        <p class="text-xs" style="color:var(--muted)">Select remediated findings to queue verification testing by your assigned audit team.</p>
-      </div>
-      <div class="panel p-5 space-y-3">
-        <h3 class="h-font text-base font-bold text-white">Request Retest for Patched Findings</h3>
-        ${candidates.length ? `
-          <div class="space-y-2">
-            ${candidates.map(f => `
-              <label class="flex items-center justify-between gap-3 p-3 rounded-xl cursor-pointer text-xs" style="background:var(--steel);border:1px solid var(--line)">
-                <span class="flex items-center gap-2.5">
-                  <input type="checkbox" class="retest-chk" value="${esc(f.id)}" style="accent-color:var(--toxic)" />
-                  ${sevBadge(f.severity)}
-                  <strong class="text-white">${esc(f.title)}</strong>
-                </span>
-                <span class="mono text-[11px]" style="color:var(--muted)">${esc(f.asset || '')}</span>
-              </label>
-            `).join('')}
-          </div>
-          <button class="btn btn-toxic btn-sm" onclick="submitBulkRetest()"><i class="fa-solid fa-rotate"></i> Submit Selected for Retest</button>
-        ` : '<p class="text-xs" style="color:var(--muted)">No open findings awaiting retest submission.</p>'}
-      </div>
-      <div class="panel p-5 space-y-2">
-        <h3 class="h-font text-base font-bold text-white">Retest Queue &amp; Verified Closures</h3>
-        ${activeRetests.map(f => `
-          <div class="p-3 rounded-xl flex items-center justify-between text-xs" style="background:var(--steel);border:1px solid var(--line)">
-            <span>${sevBadge(f.severity)} <strong class="text-white ml-2">${esc(f.title)}</strong></span>
-            <span class="pill ${f.status === 'Closed' ? 'pill-ok' : 'pill-warn'}">${esc(f.status)}</span>
-          </div>
-        `).join('') || '<p class="text-xs" style="color:var(--muted)">No retests logged yet.</p>'}
-      </div>
-    `;
-    return;
-  }
-
-  if (currentClientTab === 'billing') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Billing, Invoices &amp; Wire Settlement</h1>
-        <p class="text-xs" style="color:var(--muted)">Download PDF invoices, settle via PayPal or verified global bank wire accounts, and submit payment references.</p>
-      </div>
-
-      <!-- Invoices Table -->
-      <div class="panel overflow-x-auto">
-        <table class="data-tbl">
-          <thead><tr><th>Invoice #</th><th>Engagement</th><th>Amount</th><th>Due Date</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
-          <tbody>
-            ${STATE.cInvoices.map(inv => `
-              <tr>
-                <td class="mono font-bold text-white">${esc(inv.number || inv.id)}</td>
-                <td class="text-xs">${esc(inv.engagementTitle || inv.engagementId || 'Security Audit')}</td>
-                <td class="mono font-bold text-white">${fmtMoney(inv.amount, inv.currency)}</td>
-                <td class="text-xs">${esc(inv.dueDate || '—')}</td>
-                <td>
-                  <span class="pill ${inv.status === 'Paid' ? 'pill-ok' : inv.status === 'Awaiting verification' ? 'pill-ice' : 'pill-warn'}">${esc(inv.status || 'Unpaid')}</span>
-                  ${inv.paymentRef ? `<div class="mono text-[10px] mt-1" style="color:var(--ice)">Ref: ${esc(inv.paymentRef)}</div>` : ''}
-                </td>
-                <td class="text-right whitespace-nowrap space-x-1">
-                  <button class="btn btn-ghost btn-xs" onclick="openInvoicePreview('${esc(inv.id)}')"><i class="fa-solid fa-file-pdf"></i> Invoice PDF</button>
-                  ${inv.status !== 'Paid' ? `<button class="btn btn-toxic btn-xs" onclick="openPaymentRefModal('${esc(inv.id)}')">Submit Payment Ref</button>` : ''}
-                </td>
-              </tr>
-            `).join('') || '<tr><td colspan="6" class="text-center py-6" style="color:var(--muted)">No invoices issued yet.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Preserved PayPal Checkout Integration -->
-      <div class="panel p-6">
-        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-4" style="border-bottom:1px solid var(--line)">
+  <main>
+    <!-- Clients Ribbon -->
+    <section id="clients" class="container fade-up">
+      <div class="clients-box">
+        <div class="clients-header">
+          <div class="client-seal">CLIENTS</div>
           <div>
-            <h3 class="h-font text-lg font-bold text-white"><i class="fa-brands fa-paypal mr-1.5" style="color:var(--ice)"></i> Pay via PayPal</h3>
-            <p class="text-xs mt-1" style="color:var(--muted)"><strong>Important:</strong> Include your Invoice Number in the PayPal note so our finance team can reconcile immediately.</p>
-          </div>
-          <form action="[https://www.paypal.com/ncp/payment/94RBZUQRBPN3E](https://www.paypal.com/ncp/payment/94RBZUQRBPN3E)" method="post" target="_blank" style="min-width:230px">
-            <input class="pp" type="submit" value="Pay via PayPal" />
-          </form>
-        </div>
-        <div id="paypal-container-94RBZUQRBPN3E" class="mx-auto" style="max-width:420px"></div>
-      </div>
-
-      <!-- Preserved Verified Bank & Wire Accounts (Authenticated Clients Only) -->
-      <div class="panel p-6">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="h-font text-lg font-bold text-white"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:var(--toxic)"></span> Verified Bank &amp; Wire Accounts</h3>
-            <p class="text-xs mt-0.5" style="color:var(--muted)">After initiating a transfer, click <strong>Submit Payment Ref</strong> on your invoice above.</p>
+            <h2 class="section-title" style="margin-bottom: 2px;">Our Valuable Clients</h2>
+            <p class="section-sub" style="margin-bottom: 0;">Trusted by growing teams across real estate, retail, and services.</p>
           </div>
         </div>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          ${BANKS.map(b => `
-            <div class="bank ${b.cls || ''}">
-              <div>
-                <div class="flex items-center justify-between mb-2 pb-2" style="border-bottom:1px solid var(--line)">
-                  <span class="font-bold text-white text-sm">${b.flag} ${esc(b.name)}</span>
-                  <span class="pill pill-ice">${esc(b.tag)}</span>
-                </div>
-                ${b.rows.map(r => `<div class="bf"><small>${esc(r[0])}</small><b>${esc(r[1])}</b></div>`).join('')}
-              </div>
-              <button type="button" class="btn btn-ghost btn-xs w-full mt-3" data-copy="${esc(b.copy)}" onclick="copyText(this.dataset.copy, '${esc(b.name)}')"><i class="fa-solid fa-copy"></i> Copy details</button>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-    setTimeout(mountPayPalButtons, 200);
-    return;
-  }
 
-  if (currentClientTab === 'tickets') {
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Secure Messaging &amp; Support Tickets</h1>
-          <p class="text-xs" style="color:var(--muted)">Direct encrypted thread with your audit lead and security operations team.</p>
-        </div>
-        <button class="btn btn-toxic btn-sm" onclick="openNewTicketModal()"><i class="fa-solid fa-plus"></i> New Secure Ticket</button>
-      </div>
-      <div class="space-y-3">
-        ${STATE.cTickets.map(t => renderTicketCard(t, false)).join('') || '<div class="panel p-6 text-center text-xs" style="color:var(--muted)">No support threads open.</div>'}
-      </div>
-    `;
-    return;
-  }
-
-  if (currentClientTab === 'schedule') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Scoping &amp; Debrief Calls</h1>
-        <p class="text-xs" style="color:var(--muted)">Schedule kickoff, mid-audit check-in or executive report debrief sessions directly with your audit team.</p>
-      </div>
-      <div class="panel p-4" style="height:560px">
-        <iframe src="${esc(CONFIG.company.calUrl)}" title="Schedule Call with NexaBot Security Team" class="w-full h-full border-0 rounded-xl" loading="lazy"></iframe>
-      </div>
-    `;
-    return;
-  }
-
-  if (currentClientTab === 'team') {
-    const members = (STATE.org && STATE.org.members) || { [STATE.user.uid]: 'Owner' };
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Organisation &amp; Team Access</h1>
-        <p class="text-xs" style="color:var(--muted)">Invite security leads or developers to view findings and coordinate remediation.</p>
-      </div>
-      <div class="panel p-5 space-y-4">
-        <form id="c-invite-form" class="grid sm:grid-cols-3 gap-3">
-          <div><label class="lbl">Colleague Work Email *</label><input id="inv-email" type="email" required class="inp" placeholder="lead@company.com" /></div>
-          <div><label class="lbl">Organisation Role</label>
-            <select id="inv-role" class="inp"><option>Security Lead</option><option>Viewer</option><option>Owner</option></select>
-          </div>
-          <div class="flex items-end"><button type="submit" class="btn btn-toxic w-full"><i class="fa-solid fa-user-plus"></i> Record Team Invite</button></div>
-        </form>
-        <div class="space-y-2 pt-3" style="border-top:1px solid var(--line)">
-          ${Object.entries(members).map(([k, role]) => `
-            <div class="p-3 rounded-xl flex items-center justify-between text-xs" style="background:var(--steel);border:1px solid var(--line)">
-              <span class="mono text-white">${esc(k === STATE.user.uid ? STATE.profile.email + ' (You)' : k)}</span>
-              <span class="pill pill-ice">${esc(role)}</span>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-    $('c-invite-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const email = $('inv-email').value.trim().toLowerCase();
-      const role = $('inv-role').value;
-      const orgId = STATE.profile.orgId;
-      await guard(async () => {
-        await store.update('orgs', orgId, {
-          [`invites.${email.replace(/\./g, '_')}`]: { email, role, invitedAt: new Date().toISOString() }
-        });
-        e.target.reset();
-        toast('Team Invite Recorded', `${email} invited as ${role}.`, 'ok');
-      });
-    });
-    return;
-  }
-
-  if (currentClientTab === 'compliance') {
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Regulator &amp; Partner Compliance Pack</h1>
-          <p class="text-xs" style="color:var(--muted)">Auto-compiled assurance attestation reflecting live verified engagement and remediation records.</p>
-        </div>
-        <button class="btn btn-toxic btn-sm" onclick="openCompliancePackPrint()"><i class="fa-solid fa-file-pdf"></i> Generate Assurance PDF</button>
-      </div>
-      <div class="panel p-6 space-y-4 text-xs">
-        <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--line)">
-          <div>
-            <div class="mono text-[11px]" style="color:var(--toxic)">ASSURANCE SUMMARY</div>
-            <div class="h-font text-xl font-bold text-white mt-0.5">${esc((STATE.org && STATE.org.name) || STATE.profile.businessName)}</div>
-          </div>
-          <span class="pill pill-ok">CREST · ISO 27001 · AICPA SOC</span>
-        </div>
-        <p style="color:#cbd5e1">This summary reflects actual completed and active security engagements recorded on the NexaBot® platform as of <strong>${todayISO()}</strong>.</p>
-        <div class="space-y-2">
-          ${STATE.cEngagements.map(e => `
-            <div class="p-3 rounded-xl" style="background:var(--steel);border:1px solid var(--line)">
-              <div class="font-bold text-white">${esc(e.title)} (${esc(e.id)})</div>
-              <div style="color:var(--muted)">Current Stage: ${esc(ENGAGEMENT_STAGES[e.stageIndex || 0])} · Assets in Scope: ${(e.assets || []).length}</div>
-            </div>
-          `).join('') || '<p style="color:var(--muted)">No engagements recorded yet.</p>'}
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  if (currentClientTab === 'notifications') {
-    mount.innerHTML = `
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Notifications &amp; Security Activity Log</h1>
-          <p class="text-xs" style="color:var(--muted)">Account sign-ins, NDA acceptances, report downloads and status updates.</p>
-        </div>
-      </div>
-      <div class="panel p-5 space-y-2">
-        ${STATE.cNotifications.map(n => `
-          <div class="p-3 rounded-xl flex items-center justify-between text-xs" style="background:var(--steel);border:1px solid var(--line)">
-            <span class="text-white">${esc(n.text)}</span>
-            <span class="mono text-[10px]" style="color:var(--muted)">${esc(relTime(n.at))}</span>
-          </div>
-        `).join('') || '<p class="text-xs" style="color:var(--muted)">No recent alerts. Current session authenticated via Firebase Auth (' + esc(STATE.profile.email) + ').</p>'}
-      </div>
-    `;
-    return;
-  }
-
-  if (currentClientTab === 'profile') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Profile &amp; Account Security</h1>
-        <p class="text-xs" style="color:var(--muted)">Manage organisation metadata, email verification, password re-authentication and data portability.</p>
-      </div>
-      <div class="grid lg:grid-cols-2 gap-5">
-        <div class="panel p-5">
-          <h3 class="h-font text-base font-bold text-white mb-3">Organisation &amp; Contact Details</h3>
-          <form id="c-prof-form" class="space-y-3">
-            <div><label class="lbl">Full Name</label><input id="cp-name" class="inp" required value="${esc(STATE.profile.name || '')}" /></div>
-            <div><label class="lbl">Business / Protocol Name</label><input id="cp-biz" class="inp" value="${esc(STATE.profile.businessName || '')}" /></div>
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="lbl">Country</label><select id="cp-country" class="inp">${Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}" ${STATE.profile.country === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
-              <div><label class="lbl">Phone / Handle</label><input id="cp-phone" class="inp" value="${esc(STATE.profile.phone || '')}" /></div>
-            </div>
-            <label class="flex items-center gap-2 text-xs cursor-pointer" style="color:#cbd5e1">
-              <input id="cp-show" type="checkbox" ${STATE.profile.showName ? 'checked' : ''} style="accent-color:var(--toxic)" />
-              Allow anonymised sector milestone notice (opt-in only)
-            </label>
-            <button type="submit" class="btn btn-toxic btn-sm">Save Profile</button>
-          </form>
-        </div>
-
-        <div class="panel p-5 space-y-4">
-          <h3 class="h-font text-base font-bold text-white">Security &amp; Data Controls</h3>
-          <div class="p-3 rounded-xl flex items-center justify-between text-xs" style="background:var(--steel);border:1px solid var(--line)">
-            <div>
-              <div class="font-bold text-white">Email Verification</div>
-              <div style="color:var(--muted)">${esc(STATE.profile.email)}</div>
-            </div>
-            ${verified ? '<span class="pill pill-ok">Verified</span>' : '<button class="btn btn-toxic btn-xs" onclick="authSvc.resendVerification()">Resend Link</button>'}
-          </div>
-          <form id="c-pw-form" class="space-y-2.5">
-            <label class="lbl">Change Password (Re-authentication Required)</label>
-            <input id="cpw-old" type="password" class="inp" placeholder="Current password" required autocomplete="current-password" />
-            <input id="cpw-new" type="password" class="inp" placeholder="New password (8+ characters)" minlength="8" required autocomplete="new-password" />
-            <button type="submit" class="btn btn-ice btn-sm">Update Password</button>
-          </form>
-          <div class="flex flex-wrap gap-2 pt-2" style="border-top:1px solid var(--line)">
-            <button type="button" class="btn btn-ghost btn-xs" onclick="exportClientDataJSON()"><i class="fa-solid fa-download"></i> Download My Data (JSON)</button>
-            <button type="button" class="btn btn-breach btn-xs" onclick="requestAccountDeletion()"><i class="fa-solid fa-user-xmark"></i> Request Account Deletion</button>
+        <div class="ribbon-viewport">
+          <div class="ribbon-track">
+            <div class="client-pill">Griha Pravesh Real Estate</div>
+            <div class="client-pill">Green Mountain City Developers</div>
+            <div class="client-pill">TEMPO AIR</div>
+            <div class="client-pill">Apex Commerce</div>
+            <div class="client-pill">UrbanNest Homes</div>
+            <!-- Duplicate set for seamless left-to-right loop -->
+            <div class="client-pill">Griha Pravesh Real Estate</div>
+            <div class="client-pill">Green Mountain City Developers</div>
+            <div class="client-pill">TEMPO AIR</div>
+            <div class="client-pill">Apex Commerce</div>
+            <div class="client-pill">UrbanNest Homes</div>
           </div>
         </div>
       </div>
-    `;
+    </section>
 
-    $('c-prof-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const upd = {
-        name: $('cp-name').value.trim(),
-        businessName: $('cp-biz').value.trim(),
-        country: $('cp-country').value,
-        phone: $('cp-phone').value.trim(),
-        showName: $('cp-show').checked
-      };
-      await guard(async () => {
-        await store.update('users', STATE.user.uid, upd);
-        Object.assign(STATE.profile, upd);
-        updateNavAuthUI();
-        toast('Profile Updated', 'Your changes have been saved.', 'ok');
-      });
-    });
-
-    $('c-pw-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const fu = fbAuth.currentUser;
-      await guard(async () => {
-        const cred = firebase.auth.EmailAuthProvider.credential(fu.email, $('cpw-old').value);
-        await fu.reauthenticateWithCredential(cred);
-        await fu.updatePassword($('cpw-new').value);
-        e.target.reset();
-        toast('Password Updated', 'Your credentials have been rotated.', 'ok');
-      });
-    });
-    return;
-  }
-}
-
-function renderClientSeverityChart(counts) {
-  const ctx = $('c-sev-chart');
-  if (!ctx || !window.Chart) return;
-  if (chartInstances.cSev) chartInstances.cSev.destroy();
-  chartInstances.cSev = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: ['Critical', 'High', 'Medium', 'Low', 'Info'],
-      datasets: [{
-        data: [counts.Critical, counts.High, counts.Medium, counts.Low, counts.Info],
-        backgroundColor: ['#FF2E4D', '#FF7A1A', '#FFB020', '#22D3EE', '#8B98A9'],
-        borderColor: '#0B1017',
-        borderWidth: 2
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: 'right', labels: { color: '#E6EDF3', font: { size: 11 } } } }
-    }
-  });
-}
-
-function sevBadge(sev) {
-  const k = String(sev || 'Info').toLowerCase();
-  return `<span class="sev sev-${esc(k)}">${esc(sev || 'Info')}</span>`;
-}
-
-function renderClientFindingsKanban() {
-  const cols = ['Open', 'In Remediation', 'Ready for Retest', 'Closed'];
-  return `
-    <div class="grid md:grid-cols-4 gap-4">
-      ${cols.map(col => {
-        const items = STATE.cFindings.filter(f => (f.status || 'Open') === col);
-        return `
-          <div class="panel p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="mono text-xs font-bold text-white">${esc(col)}</span>
-              <span class="pill pill-mut">${items.length}</span>
-            </div>
-            ${items.map(f => `
-              <div class="card p-3 space-y-2">
-                <div class="flex items-center justify-between">${sevBadge(f.severity)}<span class="mono text-[10px]" style="color:var(--muted)">CVSS ${esc(f.cvss || '—')}</span></div>
-                <div class="text-xs font-bold text-white">${esc(f.title)}</div>
-                <div class="flex gap-1.5 pt-1">
-                  <button class="btn btn-ghost btn-xs flex-1" onclick="openClientFindingDetail('${esc(f.id)}')">Details</button>
-                  ${['Open', 'In Remediation'].includes(col) ? `<button class="btn btn-toxic btn-xs" onclick="requestFindingRetest('${esc(f.id)}')">Retest</button>` : ''}
-                </div>
-              </div>
-            `).join('') || '<div class="text-[11px] py-4 text-center" style="color:var(--muted)">Empty</div>'}
-          </div>
-        `;
-      }).join('')}
-    </div>
-  `;
-}
-
-async function removeScopeAsset(engId, idx) {
-  const eng = STATE.cEngagements.find(e => e.id === engId);
-  if (!eng) return;
-  const next = (eng.assets || []).filter((_, i) => i !== idx);
-  await guard(async () => {
-    await store.update('engagements', engId, { assets: next });
-    toast('Asset Removed', 'Scope updated.', 'info');
-  });
-}
-
-async function requestFindingRetest(findingId) {
-  await guard(async () => {
-    await store.update('findings', findingId, { status: 'Ready for Retest', retestRequestedAt: new Date().toISOString() });
-    toast('Retest Queued', 'Finding marked Ready for Retest.', 'ok');
-  });
-}
-
-async function submitBulkRetest() {
-  const ids = [...document.querySelectorAll('.retest-chk:checked')].map(c => c.value);
-  if (!ids.length) { toast('Select Findings', 'Choose at least one finding to retest.', 'warn'); return; }
-  await guard(async () => {
-    await Promise.all(ids.map(id => store.update('findings', id, { status: 'Ready for Retest', retestRequestedAt: new Date().toISOString() })));
-    toast('Retest Batch Submitted', `${ids.length} finding(s) queued for verification.`, 'ok');
-  });
-}
-
-function openClientFindingDetail(id) {
-  const f = STATE.cFindings.find(x => x.id === id);
-  if (!f) return;
-  $('svc-modal-cat').textContent = `${f.severity} · CVSS ${f.cvss || 'N/A'} · ${f.cwe || ''}`;
-  $('svc-modal-title').textContent = f.title;
-  $('svc-modal-body').innerHTML = `
-    <div class="mono text-xs" style="color:var(--ice)">Affected Asset: ${esc(f.asset || 'N/A')} · Vector: ${esc(f.vector || 'N/A')}</div>
-    <div class="p-3.5 rounded-xl" style="background:var(--steel);border:1px solid var(--line)">
-      <div class="mono text-xs font-bold uppercase mb-1" style="color:var(--breach)">Evidence &amp; Impact</div>
-      <p class="text-xs whitespace-pre-wrap" style="color:#cbd5e1">${esc(f.evidence || 'See technical report.')}</p>
-    </div>
-    <div class="p-3.5 rounded-xl" style="background:var(--steel);border:1px solid var(--line)">
-      <div class="mono text-xs font-bold uppercase mb-1" style="color:var(--toxic)">Remediation Guidance</div>
-      <p class="text-xs whitespace-pre-wrap" style="color:#cbd5e1">${esc(f.remediation || '')}</p>
-    </div>
-    <form id="c-find-comment-form" class="space-y-2 pt-2">
-      <label class="lbl">Add Comment / Patch Commit Hash for Auditors</label>
-      <textarea id="cfc-text" class="inp" rows="2" required placeholder="Patched in commit 9a12f4c..."></textarea>
-      <div class="secret-warn"><i class="fa-solid fa-triangle-exclamation"></i> Never paste secrets or private keys here.</div>
-      <button type="submit" class="btn btn-toxic btn-xs">Post Comment</button>
-    </form>
-  `;
-  openModal('modal-service');
-  $('c-find-comment-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const text = $('cfc-text').value.trim();
-    if (!text) return;
-    await guard(async () => {
-      await fbDb.collection('findings').doc(id).collection('comments').add({
-        uid: STATE.user.uid,
-        author: STATE.profile.name,
-        role: 'client',
-        text,
-        at: new Date().toISOString()
-      });
-      e.target.reset();
-      toast('Comment Posted', 'Audit team notified.', 'ok');
-    });
-  });
-}
-
-async function downloadPublishedReport(reportId) {
-  const rep = STATE.cReports.find(r => r.id === reportId);
-  if (!rep) return;
-  await guard(async () => {
-    // Log download audit event
-    await store.add('auditLog', {
-      action: 'REPORT_DOWNLOADED',
-      reportId: rep.id,
-      engagementId: rep.engagementId,
-      uid: STATE.user.uid,
-      email: STATE.profile.email,
-      at: new Date().toISOString()
-    });
-    track('report_downloaded', { report_id: rep.id });
-    if (fbStorage && rep.storagePath) {
-      const url = await fbStorage.ref(rep.storagePath).getDownloadURL();
-      window.open(url, '_blank', 'noopener');
-      toast('Report Download Started', 'Access logged in security audit trail.', 'ok');
-    } else {
-      toast('Report Reference Verified', 'Storage path: ' + (rep.storagePath || 'Pending upload'), 'info');
-    }
-  });
-}
-
-function exportClientFindingsCSV() {
-  const rows = [['ID', 'Severity', 'CVSS', 'CWE/SWC', 'Title', 'Asset', 'Status']];
-  STATE.cFindings.forEach(f => rows.push([f.id, f.severity, f.cvss || '', f.cwe || '', f.title, f.asset || '', f.status || 'Open']));
-  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  downloadBlob(new Blob([csv], { type: 'text/csv' }), `nexabot-findings-${todayISO()}.csv`);
-}
-
-function exportClientDataJSON() {
-  const dump = {
-    exportedAt: new Date().toISOString(),
-    profile: STATE.profile,
-    org: STATE.org,
-    engagements: STATE.cEngagements,
-    findings: STATE.cFindings,
-    invoices: STATE.cInvoices,
-    acceptances: STATE.cAcceptances
-  };
-  downloadBlob(new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' }), `nexabot-account-export-${todayISO()}.json`);
-}
-
-async function requestAccountDeletion() {
-  await guard(async () => {
-    const id = 'TK-DEL-' + Date.now();
-    await store.set('tickets', id, {
-      id,
-      orgId: STATE.profile.orgId,
-      clientId: STATE.user.uid,
-      subject: 'Account & Organisation Deletion Request',
-      priority: 'High',
-      status: 'open',
-      messages: [{ from: 'client', name: STATE.profile.name, text: 'Requesting formal account deletion in accordance with Privacy Policy.', at: new Date().toISOString() }],
-      updatedAt: new Date().toISOString()
-    });
-    toast('Deletion Request Logged', 'Our compliance desk will confirm erasure once active retention obligations are checked.', 'info');
-  });
-}
-
-/* Invoice Preview & Payment Reference */
-function openInvoicePreview(invId) {
-  const inv = [...STATE.cInvoices, ...STATE.aInvoices].find(i => i.id === invId);
-  if (!inv) return;
-  track('invoice_viewed', { invoice_id: inv.id });
-  $('print-modal-title').textContent = `Invoice ${inv.number || inv.id}`;
-  $('print-area').innerHTML = `
-    <div class="flex justify-between items-start pb-3" style="border-bottom:1px solid var(--line)">
-      <div>
-        <div class="h-font text-lg font-bold text-white">NexaBot Agency Pvt. Ltd.®</div>
-        <div style="color:var(--muted)">Durgapur, West Bengal, India · MSME: ${CONFIG.company.msmeNumber}</div>
+    <!-- Trustpilot Section -->
+    <section id="trustpilot" class="container fade-up">
+      <div class="trust-card">
+        <span class="sparkle s1"></span>
+        <span class="sparkle s2"></span>
+        <span class="sparkle s3"></span>
+        <p style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6ee7b7; font-weight: 700;">
+          Trustpilot Verified
+        </p>
+        <h2 class="section-title" style="margin-top: 6px;">Rated Excellent by Business Owners</h2>
+        <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+        <p style="color: var(--muted); max-width: 620px;">
+          “Fast setup, natural replies, and noticeably higher inquiry response rates from day one.”
+        </p>
       </div>
-      <div class="text-right mono">
-        <div class="font-bold text-white">${esc(inv.number || inv.id)}</div>
-        <div style="color:var(--muted)">Due: ${esc(inv.dueDate || 'On Receipt')}</div>
-      </div>
-    </div>
-    <div><strong>Engagement:</strong> ${esc(inv.engagementTitle || inv.engagementId || 'Cyber Security Audit')}</div>
-    <div><strong>Status:</strong> ${esc(inv.status || 'Unpaid')} ${inv.paymentRef ? `· Ref: ${esc(inv.paymentRef)}` : ''}</div>
-    <table class="w-full" style="border-collapse:collapse">
-      <tr style="border-bottom:1px solid var(--line)"><th class="text-left py-1.5">Description</th><th class="text-right py-1.5">Amount</th></tr>
-      ${(inv.items && inv.items.length ? inv.items : [{ desc: inv.engagementTitle || 'Security Audit Engagement', amount: inv.amount }]).map(it => `
-        <tr><td class="py-1.5">${esc(it.desc)}</td><td class="text-right mono">${fmtMoney(it.amount, inv.currency)}</td></tr>
-      `).join('')}
-      <tr style="border-top:1px solid var(--line);font-weight:700"><td class="py-2">Total Due</td><td class="text-right mono" style="color:var(--toxic)">${fmtMoney(inv.amount, inv.currency)}</td></tr>
-    </table>
-  `;
-  $('print-pdf-btn').onclick = () => {
-    if (!window.jspdf) { window.print(); return; }
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text('NexaBot Agency Pvt. Ltd. - Security Audit Invoice', 14, 20);
-    doc.setFontSize(10);
-    doc.text(`Invoice: ${inv.number || inv.id}   |   Status: ${inv.status || 'Unpaid'}`, 14, 30);
-    doc.text(`Engagement: ${inv.engagementTitle || inv.engagementId || 'Security Audit'}`, 14, 38);
-    doc.text(`Total Amount: ${fmtMoney(inv.amount, inv.currency)}`, 14, 46);
-    doc.save(`${inv.number || inv.id}.pdf`);
-  };
-  openModal('modal-print');
-}
+    </section>
 
-function openCompliancePackPrint() {
-  $('print-modal-title').textContent = 'Client Assurance & Compliance Summary';
-  $('print-area').innerHTML = `
-    <div class="pb-3" style="border-bottom:1px solid var(--line)">
-      <div class="h-font text-lg font-bold text-white">NexaBot® Independent Security Assurance Summary</div>
-      <div style="color:var(--muted)">Issued to: ${esc((STATE.org && STATE.org.name) || STATE.profile.businessName)} · Date: ${todayISO()}</div>
-    </div>
-    <p>NexaBot Agency Pvt. Ltd.® (CREST Accredited, ISO/IEC 27001 &amp; AICPA SOC Certified) confirms the following live engagement records:</p>
-    ${STATE.cEngagements.map(e => `
-      <div class="p-2.5 rounded" style="border:1px solid var(--line)">
-        <strong>${esc(e.title)}</strong> (${esc(e.id)}) — Stage: ${esc(ENGAGEMENT_STAGES[e.stageIndex || 0])} · Assets: ${(e.assets || []).length}
+    <!-- Contact / CTA Section -->
+    <section id="contact" class="container fade-up" style="padding-bottom: 90px;">
+      <div class="clients-box" style="text-align: center; padding: 40px 24px;">
+        <h2 class="section-title">Ready to Automate Your Customer Conversations?</h2>
+        <p class="section-sub" style="max-width: 540px; margin: 10px auto 24px;">
+          Start with a quick walkthrough and lock in your $100 setup discount before the timer expires.
+        </p>
+        <a href="mailto:hello@nexabot.example?subject=NexaBot%20Demo%20%26%20%24100%20Offer" class="btn btn-primary btn--pulse">
+          Claim $100 Discount &amp; Start
+        </a>
       </div>
-    `).join('') || '<div>No engagements recorded.</div>'}
-  `;
-  $('print-pdf-btn').onclick = () => window.print();
-  openModal('modal-print');
-}
+    </section>
+  </main>
 
-function openPaymentRefModal(invId) {
-  $('svc-modal-cat').textContent = 'Settlement Verification';
-  $('svc-modal-title').textContent = `Submit Payment Reference (${invId})`;
-  $('svc-modal-body').innerHTML = `
-    <form id="payref-submit-form" class="space-y-3">
-      <div><label class="lbl">Wire UTR / ACH Trace / PayPal Transaction ID *</label><input id="prf-ref" class="inp mono" required maxlength="100" /></div>
-      <div><label class="lbl">Transfer Date *</label><input id="prf-date" type="date" class="inp" required value="${todayISO()}" /></div>
-      <div><label class="lbl">Optional Remittance Proof (PDF / PNG / JPG ≤ 25MB)</label><input id="prf-file" type="file" accept=".pdf,.png,.jpg,.jpeg" class="inp text-xs" /></div>
-      <div><label class="lbl">Note</label><textarea id="prf-note" class="inp" rows="2" maxlength="300"></textarea></div>
-      <button type="submit" class="btn btn-toxic w-full">Submit Reference for Verification</button>
-    </form>
-  `;
-  openModal('modal-service');
-  $('payref-submit-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const ref = $('prf-ref').value.trim();
-    const date = $('prf-date').value;
-    const note = $('prf-note').value.trim();
-    const file = $('prf-file').files[0];
-    await guard(async () => {
-      let proofPath = '';
-      if (file && fbStorage) {
-        if (file.size > 25 * 1024 * 1024) throw new Error('File exceeds 25 MB limit.');
-        proofPath = `proofs/${STATE.profile.orgId}/${invId}_${Date.now()}_${file.name}`;
-        await fbStorage.ref(proofPath).put(file);
+  <script>
+    // 1. Floating Particles (Bottom-to-Top)
+    (function initParticles() {
+      const canvas = document.getElementById("particle-canvas");
+      const ctx = canvas.getContext("2d");
+      let particles = [];
+
+      function resize() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
       }
-      await store.update('invoices', invId, {
-        status: 'Awaiting verification',
-        paymentRef: ref,
-        paymentDate: date,
-        paymentNote: note,
-        ...(proofPath ? { proofPath } : {})
-      });
-      closeModal('modal-service');
-      toast('Payment Reference Submitted', 'Finance team will verify and mark invoice Paid.', 'ok');
-    });
-  });
-}
 
-function openNewTicketModal() {
-  $('svc-modal-cat').textContent = 'Encrypted Support Channel';
-  $('svc-modal-title').textContent = 'Open Support Ticket';
-  $('svc-modal-body').innerHTML = `
-    <form id="new-tk-form" class="space-y-3">
-      <div><label class="lbl">Subject *</label><input id="ntk-sub" class="inp" required maxlength="140" placeholder="Question regarding Finding #2 remediation" /></div>
-      <div><label class="lbl">Priority</label><select id="ntk-prio" class="inp"><option>Normal</option><option>High</option><option>Critical</option></select></div>
-      <div><label class="lbl">Message *</label><textarea id="ntk-msg" class="inp" rows="4" required maxlength="2500"></textarea>
-        <div class="secret-warn"><i class="fa-solid fa-triangle-exclamation"></i> Never paste secrets or private keys here.</div>
-      </div>
-      <button type="submit" class="btn btn-toxic w-full">Send Message</button>
-    </form>
-  `;
-  openModal('modal-service');
-  $('new-tk-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const id = 'TK-' + Date.now();
-    const now = new Date().toISOString();
-    await guard(async () => {
-      await store.set('tickets', id, {
-        id,
-        orgId: STATE.profile.orgId,
-        clientId: STATE.user.uid,
-        clientName: STATE.profile.name,
-        subject: $('ntk-sub').value.trim(),
-        priority: $('ntk-prio').value,
-        status: 'open',
-        messages: [{ from: 'client', name: STATE.profile.name, text: $('ntk-msg').value.trim(), at: now }],
-        updatedAt: now
-      });
-      closeModal('modal-service');
-      toast('Ticket Opened', 'Our security operations team will reply shortly.', 'ok');
-    });
-  });
-}
-
-function renderTicketCard(t, isAdminView) {
-  const msgs = Array.isArray(t.messages) ? t.messages : [];
-  return `
-    <div class="panel p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-2" style="border-bottom:1px solid var(--line)">
-        <div>
-          <strong class="text-white text-sm">${esc(t.subject)}</strong>
-          <div class="mono text-[11px]" style="color:var(--muted)">${esc(t.id)} · Priority: ${esc(t.priority || 'Normal')} · Updated ${esc(relTime(t.updatedAt))}</div>
-        </div>
-        <span class="pill ${t.status === 'open' ? 'pill-warn' : 'pill-ok'}">${esc(t.status || 'open')}</span>
-      </div>
-      <div class="space-y-2 max-h-56 overflow-y-auto">
-        ${msgs.map(m => `
-          <div class="p-2.5 rounded-xl text-xs" style="background:${m.from === 'staff' ? 'rgba(57,255,136,.08)' : 'var(--steel)'};border:1px solid var(--line)">
-            <div class="font-bold text-white">${esc(m.name || m.from)} <span class="mono text-[10px] font-normal" style="color:var(--muted)">${esc(relTime(m.at))}</span></div>
-            <div class="mt-1" style="color:#cbd5e1">${esc(m.text)}</div>
-          </div>
-        `).join('')}
-      </div>
-      <div class="flex gap-2">
-        <input id="tk-reply-${esc(t.id)}" class="inp text-xs" placeholder="Write a reply (never paste secrets)…" />
-        <button class="btn btn-toxic btn-xs" onclick="replyToTicket('${esc(t.id)}', ${isAdminView})">Send</button>
-      </div>
-    </div>
-  `;
-}
-
-async function replyToTicket(tkId, isStaff) {
-  const inp = $('tk-reply-' + tkId);
-  if (!inp || !inp.value.trim()) return;
-  const text = inp.value.trim();
-  await guard(async () => {
-    await fbDb.collection('tickets').doc(tkId).update({
-      messages: firebase.firestore.FieldValue.arrayUnion({
-        from: isStaff ? 'staff' : 'client',
-        name: STATE.profile.name,
-        text,
-        at: new Date().toISOString()
-      }),
-      updatedAt: new Date().toISOString(),
-      status: 'open'
-    });
-    inp.value = '';
-    toast('Reply Sent', 'Thread updated.', 'ok');
-  });
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   8. ADMIN OPERATIONS COMMAND (#/admin)
-═══════════════════════════════════════════════════════════════════════ */
-let currentAdminTab = 'overview';
-
-function startAdminPortalListeners() {
-  stopPortalListeners();
-  if (!isStaffRole(STATE.role)) return;
-
-  // Apply role-based sidebar visibility
-  document.querySelectorAll('#admin-sidebar [data-roles]').forEach(btn => {
-    const allowed = btn.dataset.roles.split(',');
-    btn.classList.toggle('hidden', !allowed.includes(STATE.role));
-  });
-
-  activeUnsubs.push(fbDb.collection('leads').onSnapshot(s => {
-    STATE.aLeads = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAdminPortal();
-  }, () => {}));
-
-  activeUnsubs.push(fbDb.collection('engagements').onSnapshot(s => {
-    STATE.aEngagements = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAdminPortal();
-  }, () => {}));
-
-  activeUnsubs.push(fbDb.collection('findings').onSnapshot(s => {
-    STATE.aFindings = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAdminPortal();
-  }, () => {}));
-
-  activeUnsubs.push(fbDb.collection('reports').onSnapshot(s => {
-    STATE.aReports = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAdminPortal();
-  }, () => {}));
-
-  activeUnsubs.push(fbDb.collection('invoices').onSnapshot(s => {
-    STATE.aInvoices = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAdminPortal();
-  }, () => {}));
-
-  activeUnsubs.push(fbDb.collection('users').onSnapshot(s => {
-    STATE.aUsers = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAdminPortal();
-  }, () => {}));
-
-  activeUnsubs.push(fbDb.collection('tickets').onSnapshot(s => {
-    STATE.aTickets = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAdminPortal();
-  }, () => {}));
-
-  activeUnsubs.push(fbDb.collection('auditLog').orderBy('at', 'desc').limit(80).onSnapshot(s => {
-    STATE.aAuditLog = s.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (currentAdminTab === 'auditlog') renderAdminPortal();
-  }, () => {}));
-}
-
-function adminTab(tabName) {
-  currentAdminTab = tabName;
-  document.querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tabName));
-  renderAdminPortal();
-}
-
-async function logAdminAction(action, targetId, summary) {
-  try {
-    await store.add('auditLog', {
-      action,
-      targetId: targetId || '',
-      summary: summary || '',
-      actorUid: STATE.user ? STATE.user.uid : '',
-      actorEmail: STATE.profile ? STATE.profile.email : '',
-      actorRole: STATE.role,
-      at: new Date().toISOString()
-    });
-  } catch (_) {}
-}
-
-function renderAdminPortal() {
-  if (!isStaffRole(STATE.role)) return;
-  $('a-staff-name').textContent = (STATE.profile && STATE.profile.name) || 'Operator';
-  $('a-staff-role').textContent = STATE.role;
-
-  $('a-badge-leads').textContent = STATE.aLeads.filter(l => l.status === 'New').length;
-  const openTks = STATE.aTickets.filter(t => t.status === 'open').length;
-  $('a-badge-tk').innerHTML = openTks ? `<span class="pill pill-bad">${openTks}</span>` : '';
-
-  const mount = $('admin-tab-mount');
-  if (!mount) return;
-
-  if (currentAdminTab === 'overview') {
-    const paidInvoices = STATE.aInvoices.filter(i => i.status === 'Paid');
-    const paidTotal = paidInvoices.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
-    const unpaidTotal = STATE.aInvoices.filter(i => i.status !== 'Paid').reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
-
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl sm:text-3xl font-bold text-white">Security Operations Command</h1>
-          <p class="text-xs" style="color:var(--muted)">Real-time pipeline, active audit engagements, severity telemetry and verified revenue.</p>
-        </div>
-        <div class="flex gap-2">
-          <button class="btn btn-toxic btn-sm" onclick="adminTab('engagements')"><i class="fa-solid fa-plus"></i> New Engagement</button>
-          <button class="btn btn-ice btn-sm" onclick="adminTab('cms')"><i class="fa-solid fa-sliders"></i> Trust Center CMS</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">New Leads</div><div class="h-font text-2xl font-extrabold text-white mt-1">${STATE.aLeads.length}</div></div>
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Active Engagements</div><div class="h-font text-2xl font-extrabold mt-1" style="color:var(--ice)">${STATE.aEngagements.length}</div></div>
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Total Findings</div><div class="h-font text-2xl font-extrabold mt-1" style="color:var(--breach)">${STATE.aFindings.length}</div></div>
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Verified Paid Revenue</div><div class="h-font text-2xl font-extrabold mt-1" style="color:var(--toxic)">${fmtMoney(paidTotal)}</div></div>
-        <div class="card p-4"><div class="mono text-[10px] uppercase" style="color:var(--muted)">Unpaid / Pending</div><div class="h-font text-2xl font-extrabold mt-1" style="color:var(--hazard)">${fmtMoney(unpaidTotal)}</div></div>
-      </div>
-
-      <div class="grid lg:grid-cols-2 gap-5">
-        <div class="panel p-5">
-          <h3 class="h-font text-base font-bold text-white mb-3">Findings Severity Mix Across All Audits</h3>
-          <div style="height:220px"><canvas id="a-sev-chart"></canvas></div>
-        </div>
-        <div class="panel p-5 space-y-2.5">
-          <h3 class="h-font text-base font-bold text-white">Recent Operations Activity</h3>
-          ${STATE.aAuditLog.slice(0, 6).map(l => `
-            <div class="p-2.5 rounded-lg flex items-center justify-between text-xs" style="background:var(--steel);border:1px solid var(--line)">
-              <span><strong class="text-white">${esc(l.action)}</strong> — ${esc(l.summary || l.targetId)}</span>
-              <span class="mono text-[10px]" style="color:var(--muted)">${esc(relTime(l.at))}</span>
-            </div>
-          `).join('') || '<p class="text-xs" style="color:var(--muted)">Administrative actions will appear here.</p>'}
-        </div>
-      </div>
-    `;
-    renderAdminSeverityChart();
-    return;
-  }
-
-  if (currentAdminTab === 'leads') {
-    const stages = ['New', 'Contacted', 'Scoping call', 'Proposal sent', 'Won', 'Lost'];
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Leads &amp; Scoping Pipeline</h1>
-          <p class="text-xs" style="color:var(--muted)">Triage incoming quote wizard requests and convert qualified prospects into client engagements.</p>
-        </div>
-      </div>
-      <div class="grid md:grid-cols-3 lg:grid-cols-6 gap-3">
-        ${stages.map(st => {
-          const items = STATE.aLeads.filter(l => (l.status || 'New') === st);
-          return `
-            <div class="panel p-3 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="mono text-[11px] font-bold text-white">${esc(st)}</span>
-                <span class="pill pill-mut">${items.length}</span>
-              </div>
-              ${items.map(l => `
-                <div class="card p-3 space-y-2 text-xs">
-                  <div class="font-bold text-white">${esc(l.company || l.name)}</div>
-                  <div class="text-[11px]" style="color:var(--muted)">${esc(l.name)} · ${esc(l.email)}</div>
-                  <div class="mono text-[10px]" style="color:var(--ice)">${(l.services || []).slice(0, 2).map(esc).join(', ')}</div>
-                  <select class="inp text-[11px] py-1" onchange="updateLeadStatus('${esc(l.id)}', this.value)">
-                    ${stages.map(opt => `<option ${opt === st ? 'selected' : ''}>${opt}</option>`).join('')}
-                  </select>
-                  <div class="flex gap-1">
-                    <a href="mailto:${esc(l.email)}" class="btn btn-ghost btn-xs flex-1" title="Email"><i class="fa-solid fa-envelope"></i></a>
-                    <button class="btn btn-toxic btn-xs flex-1" onclick="convertLeadToEngagement('${esc(l.id)}')">Convert</button>
-                  </div>
-                </div>
-              `).join('') || '<div class="text-[11px] py-4 text-center" style="color:var(--muted)">No leads</div>'}
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'engagements') {
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Engagement Management</h1>
-          <p class="text-xs" style="color:var(--muted)">Advance audit stages (Testing stage is gated until client NDA &amp; RoE are executed).</p>
-        </div>
-        <button class="btn btn-toxic btn-sm" onclick="openCreateEngagementModal()"><i class="fa-solid fa-plus"></i> Create Engagement</button>
-      </div>
-      <div class="space-y-4">
-        ${STATE.aEngagements.map(eng => {
-          const idx = Number(eng.stageIndex) || 0;
-          const roeReady = !!(eng.ndaAccepted && eng.rulesAccepted);
-          return `
-            <div class="panel p-5 space-y-3">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="mono text-xs font-bold text-white">${esc(eng.id)}</span>
-                    <span class="pill pill-ice">${esc(ENGAGEMENT_STAGES[idx])}</span>
-                    ${roeReady ? '<span class="pill pill-ok">NDA &amp; RoE Executed</span>' : '<span class="pill pill-bad">RoE Not Signed</span>'}
-                  </div>
-                  <h3 class="h-font text-lg font-bold text-white mt-1">${esc(eng.title)}</h3>
-                  <div class="text-xs" style="color:var(--muted)">Org ID: ${esc(eng.orgId)} · Assets: ${(eng.assets || []).length}</div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <select class="inp text-xs py-1.5" style="width:auto" onchange="changeEngagementStage('${esc(eng.id)}', Number(this.value))">
-                    ${ENGAGEMENT_STAGES.map((s, i) => `<option value="${i}" ${i === idx ? 'selected' : ''} ${i >= 3 && !roeReady ? 'disabled' : ''}>${i + 1}. ${s}${i >= 3 && !roeReady ? ' (Requires RoE)' : ''}</option>`).join('')}
-                  </select>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('') || '<div class="panel p-6 text-center text-xs" style="color:var(--muted)">No engagements created yet.</div>'}
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'findings') {
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Findings Editor &amp; CVSS Calculator</h1>
-          <p class="text-xs" style="color:var(--muted)">Author findings, compute CVSS v3.1 scores and publish to client portals.</p>
-        </div>
-        <button class="btn btn-toxic btn-sm" onclick="openAddFindingModal()"><i class="fa-solid fa-plus"></i> Add Finding</button>
-      </div>
-      <div class="panel overflow-x-auto">
-        <table class="data-tbl">
-          <thead><tr><th>Severity</th><th>CVSS</th><th>Title</th><th>Engagement</th><th>Status</th><th>Visibility</th><th class="text-right">Actions</th></tr></thead>
-          <tbody>
-            ${STATE.aFindings.map(f => `
-              <tr>
-                <td>${sevBadge(f.severity)}</td>
-                <td class="mono text-xs text-white">${esc(f.cvss || '—')}</td>
-                <td class="font-bold text-white">${esc(f.title)}</td>
-                <td class="mono text-xs">${esc(f.engagementId)}</td>
-                <td>
-                  <select class="inp text-xs py-1" onchange="updateFindingStatusAdmin('${esc(f.id)}', this.value)">
-                    ${['Open', 'In Remediation', 'Ready for Retest', 'Closed', 'Accepted Risk'].map(st => `<option ${f.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-                  </select>
-                </td>
-                <td><span class="pill ${f.published ? 'pill-ok' : 'pill-warn'}">${f.published ? 'Published' : 'Draft'}</span></td>
-                <td class="text-right">
-                  <button class="btn btn-ice btn-xs" onclick="toggleFindingPublish('${esc(f.id)}', ${!f.published})">${f.published ? 'Unpublish' : 'Publish'}</button>
-                </td>
-              </tr>
-            `).join('') || '<tr><td colspan="7" class="text-center py-6" style="color:var(--muted)">No findings authored yet.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'reports') {
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Report Publishing &amp; Storage Vault</h1>
-          <p class="text-xs" style="color:var(--muted)">Upload PDF audit deliverables to Firebase Storage. Second-reviewer QA approval is required before release.</p>
-        </div>
-        <button class="btn btn-toxic btn-sm" onclick="openPublishReportModal()"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Report Version</button>
-      </div>
-      <div class="panel overflow-x-auto">
-        <table class="data-tbl">
-          <thead><tr><th>Report</th><th>Engagement</th><th>Version</th><th>QA Approval</th><th>Status</th><th class="text-right">Controls</th></tr></thead>
-          <tbody>
-            ${STATE.aReports.map(r => `
-              <tr>
-                <td class="font-bold text-white">${esc(r.title)}</td>
-                <td class="mono text-xs">${esc(r.engagementId)}</td>
-                <td class="mono text-xs">v${esc(r.version || '1.0')}</td>
-                <td>
-                  <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
-                    <input type="checkbox" ${r.secondReviewerApproved ? 'checked' : ''} onchange="toggleReportQA('${esc(r.id)}', this.checked)" style="accent-color:var(--toxic)" />
-                    <span>2nd Reviewer Approved</span>
-                  </label>
-                </td>
-                <td><span class="pill ${r.published ? 'pill-ok' : 'pill-warn'}">${r.published ? 'Published' : 'Draft'}</span></td>
-                <td class="text-right">
-                  <button class="btn btn-toxic btn-xs" ${!r.secondReviewerApproved && !r.published ? 'disabled title="Requires 2nd reviewer approval"' : ''} onclick="toggleReportPublish('${esc(r.id)}', ${!r.published})">${r.published ? 'Revoke Access' : 'Publish to Client'}</button>
-                </td>
-              </tr>
-            `).join('') || '<tr><td colspan="6" class="text-center py-6" style="color:var(--muted)">No reports uploaded yet.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'billing') {
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Billing &amp; Settlement Verification</h1>
-          <p class="text-xs" style="color:var(--muted)">Create invoices and verify incoming wire or PayPal payment references.</p>
-        </div>
-        <button class="btn btn-toxic btn-sm" onclick="openCreateInvoiceModal()"><i class="fa-solid fa-plus"></i> Issue Invoice</button>
-      </div>
-      <div class="panel overflow-x-auto">
-        <table class="data-tbl">
-          <thead><tr><th>Invoice</th><th>Org ID</th><th>Amount</th><th>Status</th><th>Payment Ref</th><th class="text-right">Actions</th></tr></thead>
-          <tbody>
-            ${STATE.aInvoices.map(inv => `
-              <tr>
-                <td class="mono font-bold text-white">${esc(inv.number || inv.id)}</td>
-                <td class="mono text-xs">${esc(inv.orgId)}</td>
-                <td class="mono font-bold text-white">${fmtMoney(inv.amount, inv.currency)}</td>
-                <td><span class="pill ${inv.status === 'Paid' ? 'pill-ok' : inv.status === 'Awaiting verification' ? 'pill-ice' : 'pill-warn'}">${esc(inv.status)}</span></td>
-                <td class="mono text-xs">${esc(inv.paymentRef || '—')}</td>
-                <td class="text-right space-x-1">
-                  ${inv.status !== 'Paid' ? `<button class="btn btn-toxic btn-xs" onclick="markInvoicePaid('${esc(inv.id)}')">Verify &amp; Mark Paid</button>` : ''}
-                </td>
-              </tr>
-            `).join('') || '<tr><td colspan="6" class="text-center py-6" style="color:var(--muted)">No invoices created yet.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'clients') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Clients &amp; Organisations Directory</h1>
-        <p class="text-xs" style="color:var(--muted)">Registered client accounts and organisational mappings.</p>
-      </div>
-      <div class="panel overflow-x-auto">
-        <table class="data-tbl">
-          <thead><tr><th>Name</th><th>Organisation</th><th>Email</th><th>Country</th><th>Org ID</th><th>Registered</th></tr></thead>
-          <tbody>
-            ${STATE.aUsers.map(u => `
-              <tr>
-                <td class="font-bold text-white">${esc(u.name)}</td>
-                <td class="text-xs">${esc(u.businessName || '—')}</td>
-                <td class="mono text-xs">${esc(u.email)}</td>
-                <td class="text-xs">${esc(u.country || '—')}</td>
-                <td class="mono text-xs">${esc(u.orgId || '—')}</td>
-                <td class="text-xs">${esc(u.registeredAt || '—')}</td>
-              </tr>
-            `).join('') || '<tr><td colspan="6" class="text-center py-6" style="color:var(--muted)">No registered users found.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'tickets') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Support &amp; Security Operations Inbox</h1>
-        <p class="text-xs" style="color:var(--muted)">Respond to client threads and compliance requests.</p>
-      </div>
-      <div class="space-y-3">
-        ${STATE.aTickets.map(t => renderTicketCard(t, true)).join('') || '<div class="panel p-6 text-center text-xs" style="color:var(--muted)">Inbox empty.</div>'}
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'cms') {
-    const trust = getEffectiveTrust();
-    const renderToggleGroup = (title, mapKey, items) => `
-      <div class="panel p-5 space-y-3">
-        <h3 class="h-font text-base font-bold text-white">${esc(title)}</h3>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          ${items.map(it => `
-            <label class="flex items-center justify-between gap-2 p-3 rounded-xl cursor-pointer text-xs" style="background:var(--steel);border:1px solid var(--line)">
-              <span class="font-semibold text-white">${esc(it.name)}</span>
-              <input type="checkbox" ${it.verified ? 'checked' : ''} onchange="toggleTrustItem('${mapKey}', '${esc(it.id)}', this.checked)" style="accent-color:var(--toxic)" />
-            </label>
-          `).join('')}
-        </div>
-      </div>
-    `;
-
-    mount.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="h-font text-2xl font-bold text-white">Trust Center &amp; Content CMS</h1>
-          <p class="text-xs" style="color:var(--muted)">Control which certifications, framework alignments, press badges, client logos and demo previews are active.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button class="btn btn-ice btn-sm" onclick="loadDemoSeedData()"><i class="fa-solid fa-database"></i> Load Demo Data</button>
-          <button class="btn btn-breach btn-sm" onclick="purgeDemoSeedData()"><i class="fa-solid fa-trash"></i> Purge Demo Data</button>
-        </div>
-      </div>
-
-      <div class="panel p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div class="font-bold text-white text-sm">Public Demo Content Visibility</div>
-          <div class="text-xs" style="color:var(--muted)">Demo items (<code class="mono">isDemo: true</code>) stay hidden from public visitors unless switched ON here.</div>
-        </div>
-        <label class="inline-flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
-          <input type="checkbox" ${trust.showDemoPublic ? 'checked' : ''} onchange="togglePublicDemo(this.checked)" style="accent-color:var(--toxic)" />
-          <span>Show Demo Content Publicly</span>
-        </label>
-      </div>
-
-      ${renderToggleGroup('Organisational Accreditations & Certifications', 'credentials', trust.credentials)}
-      ${renderToggleGroup('Verified Client Wordmarks & Logos', 'clients', trust.clients)}
-      ${renderToggleGroup('Framework & Regulatory Alignment Badges', 'frameworks', trust.frameworks)}
-      ${renderToggleGroup('Practitioner / Pentester Certifications', 'pentesterCerts', trust.pentesterCerts)}
-      ${renderToggleGroup('Press & Industry Recognitions', 'press', trust.press)}
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'team') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Staff Roles &amp; Access Control</h1>
-        <p class="text-xs" style="color:var(--muted)">Assign <code class="mono">auditor</code>, <code class="mono">finance</code>, or <code class="mono">support</code> roles to existing user UIDs. Superadmin bootstrap is documented in README.md.</p>
-      </div>
-      <div class="panel p-5 max-w-xl">
-        <form id="a-role-form" class="space-y-3">
-          <div><label class="lbl">Target User UID *</label><input id="ar-uid" class="inp mono text-xs" required placeholder="Firebase Auth UID" /></div>
-          <div><label class="lbl">Staff Role</label>
-            <select id="ar-role" class="inp">
-              <option value="auditor">auditor</option>
-              <option value="finance">finance</option>
-              <option value="support">support</option>
-              <option value="client">client (revoke staff access)</option>
-            </select>
-          </div>
-          <button type="submit" class="btn btn-toxic btn-sm">Assign Role</button>
-        </form>
-      </div>
-    `;
-    $('a-role-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const uid = $('ar-uid').value.trim();
-      const role = $('ar-role').value;
-      await guard(async () => {
-        await store.set('roles', uid, { role, updatedAt: new Date().toISOString() }, true);
-        await logAdminAction('ROLE_UPDATED', uid, `Assigned role ${role}`);
-        e.target.reset();
-        toast('Role Updated', `UID ${uid} set to ${role}.`, 'ok');
-      });
-    });
-    return;
-  }
-
-  if (currentAdminTab === 'exports') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Operations Data Exports</h1>
-        <p class="text-xs" style="color:var(--muted)">Export Leads, Engagements, Findings, Invoices or Clients to Excel (.xlsx), CSV, Word (.doc) or PDF.</p>
-      </div>
-      <div class="panel p-5 grid sm:grid-cols-3 gap-4 max-w-2xl">
-        <div>
-          <label class="lbl">Dataset</label>
-          <select id="ax-dataset" class="inp">
-            <option value="leads">Leads &amp; Quotes</option>
-            <option value="engagements">Engagements</option>
-            <option value="findings">Findings</option>
-            <option value="invoices">Invoices</option>
-            <option value="clients">Registered Clients</option>
-          </select>
-        </div>
-        <div>
-          <label class="lbl">Format</label>
-          <select id="ax-format" class="inp">
-            <option value="xlsx">Excel (.xlsx)</option>
-            <option value="csv">CSV (.csv)</option>
-            <option value="doc">Word (.doc)</option>
-            <option value="pdf">PDF (.pdf)</option>
-          </select>
-        </div>
-        <div class="flex items-end">
-          <button class="btn btn-toxic w-full" onclick="runAdminExport()"><i class="fa-solid fa-download"></i> Export File</button>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'auditlog') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Immutable Administrative Audit Log</h1>
-        <p class="text-xs" style="color:var(--muted)">Append-only trail of role changes, report publications, invoice verifications and stage transitions.</p>
-      </div>
-      <div class="panel overflow-x-auto">
-        <table class="data-tbl">
-          <thead><tr><th>Timestamp</th><th>Actor</th><th>Role</th><th>Action</th><th>Summary</th></tr></thead>
-          <tbody>
-            ${STATE.aAuditLog.map(l => `
-              <tr>
-                <td class="mono text-xs">${esc(l.at || '')}</td>
-                <td class="mono text-xs text-white">${esc(l.actorEmail || l.email || '—')}</td>
-                <td><span class="pill pill-ice">${esc(l.actorRole || 'client')}</span></td>
-                <td class="mono text-xs font-bold" style="color:var(--toxic)">${esc(l.action)}</td>
-                <td class="text-xs">${esc(l.summary || l.targetId || '')}</td>
-              </tr>
-            `).join('') || '<tr><td colspan="5" class="text-center py-6" style="color:var(--muted)">No audit log entries yet.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    `;
-    return;
-  }
-
-  if (currentAdminTab === 'settings') {
-    mount.innerHTML = `
-      <div>
-        <h1 class="h-font text-2xl font-bold text-white">Firm Configuration &amp; Settings</h1>
-        <p class="text-xs" style="color:var(--muted)">Active firm metadata anchored in <code class="mono">CONFIG</code>.</p>
-      </div>
-      <div class="panel p-5 space-y-2 text-xs font-mono" style="color:#cbd5e1">
-        <div>Legal Name: ${esc(CONFIG.company.legalName)}</div>
-        <div>Established: ${CONFIG.company.founded}</div>
-        <div>MSME / UDYAM: ${esc(CONFIG.company.msmeNumber)}</div>
-        <div>Support Desk: ${esc(CONFIG.company.email)}</div>
-        <div>Jurisdiction: ${esc(CONFIG.company.location)}</div>
-        <div>Scoping Calendar: ${esc(CONFIG.company.calUrl)}</div>
-      </div>
-    `;
-    return;
-  }
-}
-
-function renderAdminSeverityChart() {
-  const ctx = $('a-sev-chart');
-  if (!ctx || !window.Chart) return;
-  const counts = { Critical: 0, High: 0, Medium: 0, Low: 0, Info: 0 };
-  STATE.aFindings.forEach(f => { if (counts[f.severity] !== undefined) counts[f.severity]++; });
-  if (chartInstances.aSev) chartInstances.aSev.destroy();
-  chartInstances.aSev = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: ['Critical', 'High', 'Medium', 'Low', 'Info'],
-      datasets: [{
-        label: 'Findings',
-        data: [counts.Critical, counts.High, counts.Medium, counts.Low, counts.Info],
-        backgroundColor: ['#FF2E4D', '#FF7A1A', '#FFB020', '#22D3EE', '#8B98A9'],
-        borderRadius: 6
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { ticks: { color: '#8B98A9' }, grid: { display: false } },
-        y: { ticks: { color: '#8B98A9', stepSize: 1 }, grid: { color: 'rgba(148,163,184,.12)' } }
+      function createParticles() {
+        const count = Math.min(55, Math.floor((canvas.width * canvas.height) / 18000));
+        particles = Array.from({ length: count }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2.4 + 1,
+          speedY: Math.random() * 0.9 + 0.35,
+          driftX: (Math.random() - 0.5) * 0.4,
+          alpha: Math.random() * 0.6 + 0.2
+        }));
       }
-    }
-  });
-}
 
-/* Admin Actions */
-async function updateLeadStatus(leadId, status) {
-  await guard(async () => {
-    await store.update('leads', leadId, { status });
-    await logAdminAction('LEAD_STATUS', leadId, `Moved lead to ${status}`);
-  });
-}
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of particles) {
+          p.y -= p.speedY;
+          p.x += p.driftX;
 
-async function convertLeadToEngagement(leadId) {
-  const lead = STATE.aLeads.find(l => l.id === leadId);
-  if (!lead) return;
-  const engId = 'ENG-' + Math.floor(100000 + Math.random() * 900000);
-  const orgId = 'org-' + (lead.email || leadId).replace(/[^a-z0-9]/g, '_');
-  await guard(async () => {
-    await store.set('engagements', engId, {
-      id: engId,
-      orgId,
-      clientEmail: lead.email,
-      title: `${lead.company || lead.name} — Security Audit`,
-      services: lead.services || ['Smart Contract Audits'],
-      stageIndex: 0,
-      assets: lead.targets ? [{ type: lead.assetType || 'Asset', target: lead.targets, env: lead.environment || 'Staging', addedAt: todayISO() }] : [],
-      ndaAccepted: false,
-      rulesAccepted: false,
-      createdAt: new Date().toISOString()
-    });
-    await store.update('leads', leadId, { status: 'Won', convertedEngagementId: engId });
-    await logAdminAction('LEAD_CONVERTED', engId, `Converted lead ${leadId} to engagement ${engId}`);
-    toast('Lead Converted', `Created engagement ${engId}.`, 'ok');
-  });
-}
+          if (p.y < -10) {
+            p.y = canvas.height + 10;
+            p.x = Math.random() * canvas.width;
+          }
 
-function openCreateEngagementModal() {
-  $('svc-modal-cat').textContent = 'Operations';
-  $('svc-modal-title').textContent = 'Create Client Engagement';
-  $('svc-modal-body').innerHTML = `
-    <form id="a-new-eng-form" class="space-y-3">
-      <div><label class="lbl">Organisation ID (orgId) *</label><input id="ane-org" class="inp mono text-xs" required placeholder="org-..." /></div>
-      <div><label class="lbl">Engagement Title *</label><input id="ane-title" class="inp" required placeholder="V3 Core Contracts & Exchange API Audit" /></div>
-      <div><label class="lbl">Primary Service</label><select id="ane-svc" class="inp">${SERVICES_DATA.map(s => `<option>${esc(s.title)}</option>`).join('')}</select></div>
-      <button type="submit" class="btn btn-toxic w-full">Create Engagement</button>
-    </form>
-  `;
-  openModal('modal-service');
-  $('a-new-eng-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const id = 'ENG-' + Math.floor(100000 + Math.random() * 900000);
-    await guard(async () => {
-      await store.set('engagements', id, {
-        id,
-        orgId: $('ane-org').value.trim(),
-        title: $('ane-title').value.trim(),
-        services: [$('ane-svc').value],
-        stageIndex: 0,
-        assets: [],
-        ndaAccepted: false,
-        rulesAccepted: false,
-        createdAt: new Date().toISOString()
-      });
-      await logAdminAction('ENGAGEMENT_CREATED', id, $('ane-title').value.trim());
-      closeModal('modal-service');
-      toast('Engagement Created', id, 'ok');
-    });
-  });
-}
-
-async function changeEngagementStage(engId, stageIndex) {
-  const eng = STATE.aEngagements.find(e => e.id === engId);
-  if (!eng) return;
-  if (stageIndex >= 3 && !(eng.ndaAccepted && eng.rulesAccepted)) {
-    toast('Stage Gate Blocked', 'Client must execute NDA & Authorisation-to-Test before Testing begins.', 'err');
-    renderAdminPortal();
-    return;
-  }
-  await guard(async () => {
-    await store.update('engagements', engId, { stageIndex });
-    await logAdminAction('STAGE_CHANGED', engId, `Stage set to ${ENGAGEMENT_STAGES[stageIndex]}`);
-    toast('Stage Updated', ENGAGEMENT_STAGES[stageIndex], 'ok');
-  });
-}
-
-function openAddFindingModal() {
-  $('svc-modal-cat').textContent = 'Vulnerability Authoring';
-  $('svc-modal-title').textContent = 'Add Security Finding';
-  $('svc-modal-body').innerHTML = `
-    <form id="a-new-find-form" class="space-y-3">
-      <div class="grid sm:grid-cols-2 gap-3">
-        <div><label class="lbl">Engagement *</label><select id="anf-eng" class="inp" required>${STATE.aEngagements.map(e => `<option value="${esc(e.id)}" data-org="${esc(e.orgId)}">${esc(e.id)} — ${esc(e.title)}</option>`).join('')}</select></div>
-        <div><label class="lbl">Severity *</label><select id="anf-sev" class="inp"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option><option>Info</option></select></div>
-      </div>
-      <div class="grid sm:grid-cols-3 gap-3">
-        <div><label class="lbl">CVSS Score</label><input id="anf-cvss" class="inp mono" placeholder="9.1" /></div>
-        <div><label class="lbl">CWE / SWC ID</label><input id="anf-cwe" class="inp mono" placeholder="CWE-362 / SWC-107" /></div>
-        <div><label class="lbl">Affected Asset</label><input id="anf-asset" class="inp mono" placeholder="Vault.sol" /></div>
-      </div>
-      <div><label class="lbl">Finding Title *</label><input id="anf-title" class="inp" required /></div>
-      <div><label class="lbl">Evidence &amp; Reproduction *</label><textarea id="anf-ev" class="inp" rows="3" required></textarea></div>
-      <div><label class="lbl">Remediation Guidance *</label><textarea id="anf-rem" class="inp" rows="3" required></textarea></div>
-      <label class="inline-flex items-center gap-2 text-xs text-white"><input id="anf-pub" type="checkbox" style="accent-color:var(--toxic)" /> Publish immediately to client portal</label>
-      <button type="submit" class="btn btn-toxic w-full">Save Finding</button>
-    </form>
-  `;
-  openModal('modal-service');
-  $('a-new-find-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const sel = $('anf-eng');
-    const engId = sel.value;
-    const orgId = sel.options[sel.selectedIndex]?.dataset.org || '';
-    const id = 'FND-' + Math.floor(100000 + Math.random() * 900000);
-    await guard(async () => {
-      await store.set('findings', id, {
-        id,
-        engagementId: engId,
-        orgId,
-        severity: $('anf-sev').value,
-        cvss: $('anf-cvss').value.trim(),
-        cwe: $('anf-cwe').value.trim(),
-        asset: $('anf-asset').value.trim(),
-        title: $('anf-title').value.trim(),
-        evidence: $('anf-ev').value.trim(),
-        remediation: $('anf-rem').value.trim(),
-        status: 'Open',
-        published: $('anf-pub').checked,
-        createdAt: new Date().toISOString()
-      });
-      await logAdminAction('FINDING_CREATED', id, $('anf-title').value.trim());
-      closeModal('modal-service');
-      toast('Finding Saved', id, 'ok');
-    });
-  });
-}
-
-async function updateFindingStatusAdmin(id, status) {
-  await guard(async () => {
-    await store.update('findings', id, { status });
-    await logAdminAction('FINDING_STATUS', id, `Status -> ${status}`);
-  });
-}
-
-async function toggleFindingPublish(id, published) {
-  await guard(async () => {
-    await store.update('findings', id, { published });
-    await logAdminAction('FINDING_VISIBILITY', id, `Published -> ${published}`);
-  });
-}
-
-function openPublishReportModal() {
-  $('svc-modal-cat').textContent = 'Deliverable Vault';
-  $('svc-modal-title').textContent = 'Upload Audit Report';
-  $('svc-modal-body').innerHTML = `
-    <form id="a-rep-form" class="space-y-3">
-      <div><label class="lbl">Engagement *</label><select id="arp-eng" class="inp" required>${STATE.aEngagements.map(e => `<option value="${esc(e.id)}" data-org="${esc(e.orgId)}">${esc(e.id)} — ${esc(e.title)}</option>`).join('')}</select></div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="lbl">Report Type</label><select id="arp-type" class="inp"><option>Technical Audit Report</option><option>Executive Summary</option><option>Retest Attestation Letter</option></select></div>
-        <div><label class="lbl">Version</label><input id="arp-ver" class="inp mono" value="1.0" /></div>
-      </div>
-      <div><label class="lbl">Report Title *</label><input id="arp-title" class="inp" required placeholder="Final Smart Contract Security Audit Report" /></div>
-      <div><label class="lbl">PDF Deliverable (≤ 25MB)</label><input id="arp-file" type="file" accept=".pdf" class="inp text-xs" /></div>
-      <button type="submit" class="btn btn-toxic w-full">Upload Report Draft</button>
-    </form>
-  `;
-  openModal('modal-service');
-  $('a-rep-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const sel = $('arp-eng');
-    const engId = sel.value;
-    const orgId = sel.options[sel.selectedIndex]?.dataset.org || '';
-    const file = $('arp-file').files[0];
-    const id = 'REP-' + Math.floor(100000 + Math.random() * 900000);
-    await guard(async () => {
-      let storagePath = `reports/${orgId}/${id}.pdf`;
-      if (file && fbStorage) {
-        if (file.size > 25 * 1024 * 1024) throw new Error('File exceeds 25 MB limit.');
-        storagePath = `reports/${orgId}/${id}_${file.name}`;
-        await fbStorage.ref(storagePath).put(file);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(56, 189, 248, ${p.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
       }
-      await store.set('reports', id, {
-        id,
-        engagementId: engId,
-        orgId,
-        type: $('arp-type').value,
-        version: $('arp-ver').value.trim(),
-        title: $('arp-title').value.trim(),
-        storagePath,
-        secondReviewerApproved: false,
-        published: false,
-        createdAt: new Date().toISOString()
+
+      resize();
+      createParticles();
+      draw();
+      window.addEventListener("resize", () => {
+        resize();
+        createParticles();
       });
-      await logAdminAction('REPORT_UPLOADED', id, $('arp-title').value.trim());
-      closeModal('modal-service');
-      toast('Report Draft Uploaded', 'Requires 2nd reviewer approval before publishing.', 'ok');
-    });
-  });
-}
+    })();
 
-async function toggleReportQA(id, approved) {
-  await guard(async () => {
-    await store.update('reports', id, { secondReviewerApproved: approved });
-    await logAdminAction('REPORT_QA_TOGGLE', id, `2nd reviewer approved: ${approved}`);
-  });
-}
+    // 2. Live Countdown Timer (persists in browser for 3 hours)
+    (function initCountdown() {
+      const el = document.getElementById("countdown");
+      const key = "nexabot_offer_deadline";
+      let deadline = Number(localStorage.getItem(key));
 
-async function toggleReportPublish(id, published) {
-  await guard(async () => {
-    await store.update('reports', id, { published });
-    await logAdminAction('REPORT_PUBLISHED', id, `Published: ${published}`);
-    toast(published ? 'Report Published' : 'Report Unpublished', id, 'ok');
-  });
-}
-
-function openCreateInvoiceModal() {
-  $('svc-modal-cat').textContent = 'Finance';
-  $('svc-modal-title').textContent = 'Issue Client Invoice';
-  $('svc-modal-body').innerHTML = `
-    <form id="a-inv-form" class="space-y-3">
-      <div><label class="lbl">Organisation ID (orgId) *</label><input id="ainv-org" class="inp mono text-xs" required placeholder="org-..." /></div>
-      <div class="grid grid-cols-3 gap-3">
-        <div><label class="lbl">Invoice Number *</label><input id="ainv-num" class="inp mono" required value="INV-${new Date().getFullYear()}-${Math.floor(1000+Math.random()*9000)}" /></div>
-        <div><label class="lbl">Currency</label><select id="ainv-cur" class="inp"><option>USD</option><option>EUR</option><option>GBP</option><option>INR</option><option>CAD</option></select></div>
-        <div><label class="lbl">Amount *</label><input id="ainv-amt" type="number" step="0.01" required class="inp mono" /></div>
-      </div>
-      <div><label class="lbl">Engagement Title *</label><input id="ainv-title" class="inp" required placeholder="Smart Contract & Exchange API Audit" /></div>
-      <div><label class="lbl">Due Date *</label><input id="ainv-due" type="date" class="inp" required value="${todayISO()}" /></div>
-      <button type="submit" class="btn btn-toxic w-full">Issue Invoice</button>
-    </form>
-  `;
-  openModal('modal-service');
-  $('a-inv-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const id = 'INV-' + Date.now();
-    await guard(async () => {
-      await store.set('invoices', id, {
-        id,
-        number: $('ainv-num').value.trim(),
-        orgId: $('ainv-org').value.trim(),
-        currency: $('ainv-cur').value,
-        amount: Number($('ainv-amt').value),
-        engagementTitle: $('ainv-title').value.trim(),
-        dueDate: $('ainv-due').value,
-        status: 'Unpaid',
-        createdAt: new Date().toISOString()
-      });
-      await logAdminAction('INVOICE_ISSUED', id, $('ainv-num').value.trim());
-      closeModal('modal-service');
-      toast('Invoice Issued', $('ainv-num').value.trim(), 'ok');
-    });
-  });
-}
-
-async function markInvoicePaid(id) {
-  await guard(async () => {
-    await store.update('invoices', id, { status: 'Paid', verifiedAt: new Date().toISOString() });
-    await logAdminAction('INVOICE_PAID_VERIFIED', id, 'Marked Paid after settlement verification');
-    toast('Invoice Verified Paid', id, 'ok');
-  });
-}
-
-async function toggleTrustItem(groupKey, itemId, verified) {
-  await guard(async () => {
-    await store.set('settings', 'public', { [groupKey]: { [itemId]: verified } }, true);
-    await logAdminAction('TRUST_CENTER_TOGGLE', `${groupKey}.${itemId}`, `Set verified=${verified}`);
-    toast('Trust Center Updated', `${itemId} set to ${verified ? 'Verified' : 'Hidden'}.`, 'ok');
-  });
-}
-
-async function togglePublicDemo(show) {
-  await guard(async () => {
-    await store.set('settings', 'public', { showDemoPublic: show }, true);
-    await logAdminAction('DEMO_VISIBILITY_TOGGLE', 'settings/public', `showDemoPublic=${show}`);
-  });
-}
-
-async function loadDemoSeedData() {
-  await guard(async () => {
-    await store.set('caseStudies', 'demo-cs-1', {
-      id: 'demo-cs-1',
-      title: 'Tier-1 Spot & Perpetuals Exchange Matching Engine & Custody Hardening',
-      sector: 'Crypto Exchange',
-      summary: 'Comprehensive white-box review of order matching, withdrawal batching and MPC signer quorum policies across 18 microservices.',
-      outcome: '3 Critical & 7 High vulnerabilities remediated prior to institutional launch.',
-      published: true,
-      isDemo: true
-    });
-    await store.set('posts', 'demo-post-1', {
-      id: 'demo-post-1',
-      category: 'Smart Contract Research',
-      title: 'Preventing Cross-Function State Desynchronisation in Multi-Chain Settlement Vaults',
-      excerpt: 'How asynchronous off-chain ledger commits interact with on-chain withdrawal nonces and how to enforce atomic invariants.',
-      body: 'Detailed architectural advisory examining non-idempotent withdrawal coordinators, Foundry invariant testing patterns and strict Checks-Effects-Interactions isolation.',
-      published: true,
-      isDemo: true,
-      createdAt: new Date().toISOString()
-    });
-    await logAdminAction('DEMO_DATA_LOADED', 'seed', 'Loaded tagged demo records (isDemo:true)');
-    toast('Demo Data Loaded', 'Tagged with isDemo:true.', 'ok');
-  });
-}
-
-async function purgeDemoSeedData() {
-  await guard(async () => {
-    for (const col of ['caseStudies', 'posts', 'notices', 'reviews']) {
-      const snap = await fbDb.collection(col).where('isDemo', '==', true).get();
-      await Promise.all(snap.docs.map(d => d.ref.delete()));
-    }
-    await logAdminAction('DEMO_DATA_PURGED', 'seed', 'Purged all isDemo:true documents');
-    toast('Demo Data Purged', 'All demo records removed.', 'info');
-  });
-}
-
-function runAdminExport() {
-  const ds = $('ax-dataset').value;
-  const fmt = $('ax-format').value;
-  const map = {
-    leads: STATE.aLeads,
-    engagements: STATE.aEngagements,
-    findings: STATE.aFindings,
-    invoices: STATE.aInvoices,
-    clients: STATE.aUsers
-  };
-  const rows = map[ds] || [];
-  if (!rows.length) { toast('No Rows to Export', 'Selected dataset is empty.', 'warn'); return; }
-
-  const clean = rows.map(r => {
-    const out = {};
-    Object.entries(r).forEach(([k, v]) => {
-      if (typeof v !== 'object' || v === null) out[k] = v;
-      else out[k] = JSON.stringify(v);
-    });
-    return out;
-  });
-
-  if (fmt === 'xlsx' && window.XLSX) {
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(clean);
-    XLSX.utils.book_append_sheet(wb, ws, ds.toUpperCase());
-    XLSX.writeFile(wb, `nexabot-${ds}-${todayISO()}.xlsx`);
-    return;
-  }
-  if (fmt === 'pdf' && window.jspdf) {
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-    doc.setFontSize(14);
-    doc.text(`NexaBot® Operations Export — ${ds.toUpperCase()}`, 14, 18);
-    doc.setFontSize(9);
-    let y = 28;
-    clean.slice(0, 35).forEach((row, idx) => {
-      const line = `${idx + 1}. ` + Object.entries(row).slice(0, 4).map(([k, v]) => `${k}: ${v}`).join(' | ');
-      doc.text(line.slice(0, 105), 14, y);
-      y += 6;
-    });
-    doc.save(`nexabot-${ds}-${todayISO()}.pdf`);
-    return;
-  }
-  if (fmt === 'doc') {
-    const html = `<html><body><h2>NexaBot® Export: ${esc(ds)}</h2><pre>${esc(JSON.stringify(clean, null, 2))}</pre></body></html>`;
-    downloadBlob(new Blob([html], { type: 'application/msword' }), `nexabot-${ds}-${todayISO()}.doc`);
-    return;
-  }
-  // CSV default
-  const headers = Object.keys(clean[0]);
-  const csv = [headers.join(','), ...clean.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
-  downloadBlob(new Blob([csv], { type: 'text/csv' }), `nexabot-${ds}-${todayISO()}.csv`);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   9. HASH ROUTER & GUARDED NAVIGATION
-═══════════════════════════════════════════════════════════════════════ */
-const router = {
-  go(path) {
-    window.location.hash = '#' + path;
-    this.resolve();
-  },
-  resolve() {
-    const raw = (window.location.hash || '#/').replace(/^#/, '');
-    const pub = $('view-public');
-    const cli = $('view-client');
-    const adm = $('view-admin');
-
-    pub.classList.add('hidden');
-    cli.classList.add('hidden');
-    adm.classList.add('hidden');
-
-    if (raw.startsWith('/admin')) {
-      if (!STATE.user || !isStaffRole(STATE.role)) {
-        pub.classList.remove('hidden');
-        openAuthModal('staff');
-        return;
+      if (!deadline || deadline <= Date.now()) {
+        deadline = Date.now() + 3 * 60 * 60 * 1000 - 1000;
+        localStorage.setItem(key, String(deadline));
       }
-      adm.classList.remove('hidden');
-      const sub = raw.split('/')[2];
-      if (sub) currentAdminTab = sub;
-      startAdminPortalListeners();
-      renderAdminPortal();
-      window.scrollTo(0, 0);
-      return;
-    }
 
-    if (raw.startsWith('/portal')) {
-      if (!STATE.user) {
-        pub.classList.remove('hidden');
-        openAuthModal('client');
-        return;
+      function tick() {
+        const diff = Math.max(0, deadline - Date.now());
+        const hrs = String(Math.floor(diff / 3600000)).padStart(2, "0");
+        const mins = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+        const secs = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+        el.textContent = `${hrs}:${mins}:${secs}`;
       }
-      if (isStaffRole(STATE.role)) {
-        this.go('/admin');
-        return;
-      }
-      cli.classList.remove('hidden');
-      const sub = raw.split('/')[2];
-      if (sub) currentClientTab = sub;
-      startClientPortalListeners();
-      renderClientPortal();
-      window.scrollTo(0, 0);
-      return;
-    }
 
-    pub.classList.remove('hidden');
-  }
-};
+      tick();
+      setInterval(tick, 1000);
+    })();
 
-window.addEventListener('hashchange', () => router.resolve());
-
-/* ═══════════════════════════════════════════════════════════════════════
-   10. APPLICATION BOOTSTRAP
-═══════════════════════════════════════════════════════════════════════ */
-(function boot() {
-  // Populate country selects
-  const countryOpts = Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
-  if ($('reg-country')) $('reg-country').innerHTML = countryOpts;
-  if ($('qw-country')) $('qw-country').innerHTML = countryOpts;
-
-  renderPublicSections();
-  renderSurfaceExplorer();
-  updateScopeEstimator();
-  initVisualEffects();
-  startPublicStreams();
-
-  if (fbReady && fbAuth) {
-    fbAuth.onAuthStateChanged(async fbUser => {
-      await authSvc.resolveUserContext(fbUser);
-      router.resolve();
-    });
-  } else {
-    router.resolve();
-  }
-})();
-</script>
+    // 3. Scroll Fade-Up Observer
+    (function initFadeUp() {
+      const items = document.querySelectorAll(".fade-up");
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("vis");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+      items.forEach((el) => observer.observe(el));
+    })();
+  </script>
 </body>
 </html>
