@@ -1,0 +1,230 @@
+{
+  "notices": [
+    {
+      "id": "demo-notice-1",
+      "title": "Q4 Exchange Hot-Wallet Key Ceremony Advisory",
+      "body": "Organisations migrating MPC threshold signing policies should verify quorum recovery paths prior to production cutover. Contact your assigned lead auditor for an emergency architecture check.",
+      "priority": "high",
+      "date": "2026-12-10",
+      "published": true,
+      "isDemo": true,
+      "createdAt": "2026-12-10T09:00:00.000Z"
+    },
+    {
+      "id": "demo-notice-2",
+      "title": "EVM Pectra / EIP-7702 Delegation Audit Checklist Published",
+      "body": "Our smart contract auditing methodology now includes dedicated static and fuzzing checks for delegated EOA transaction batching and replay protection.",
+      "priority": "normal",
+      "date": "2026-12-05",
+      "published": true,
+      "isDemo": true,
+      "createdAt": "2026-12-05T12:00:00.000Z"
+    }
+  ],
+  "caseStudies": [
+    {
+      "id": "demo-cs-1",
+      "title": "Tier-1 Spot & Derivatives Exchange Matching Engine & Hot Wallet Audit",
+      "sector": "Cryptocurrency Exchange",
+      "anonymised": true,
+      "summary": "Full-stack assessment covering order-matching APIs, settlement workers, withdrawal state machines, and MPC custody ceremonies prior to regulatory licensing.",
+      "findingsCount": { "critical": 2, "high": 4, "medium": 7, "low": 5 },
+      "outcome": "All Critical and High findings remediated and verified via retest within 9 business days; attestation letter issued for partner bank onboarding.",
+      "published": true,
+      "isDemo": true,
+      "createdAt": "2026-11-18T10:00:00.000Z"
+    },
+    {
+      "id": "demo-cs-2",
+      "title": "Cross-Chain Liquidity Protocol & Bridge Smart Contract Security Audit",
+      "sector": "DeFi / EVM + Rust",
+      "anonymised": true,
+      "summary": "Manual line-by-line review, invariant fuzzing (Foundry), and cross-chain message verification audit of 14,000+ SLOC across vault and bridge contracts.",
+      "findingsCount": { "critical": 1, "high": 3, "medium": 6, "low": 8 },
+      "outcome": "Eliminated a replay vulnerability on wrapped-asset minting before mainnet launch.",
+      "published": true,
+      "isDemo": true,
+      "createdAt": "2026-11-04T10:00:00.000Z"
+    },
+    {
+      "id": "demo-cs-3",
+      "title": "Institutional MPC Custody & HSM Signing Pipeline Review",
+      "sector": "Wallet & Custody Provider",
+      "anonymised": true,
+      "summary": "Architecture and operational security audit of threshold signature shares, enclave attestation, role-based approval policies, and disaster recovery.",
+      "findingsCount": { "critical": 0, "high": 2, "medium": 5, "low": 4 },
+      "outcome": "Hardened policy-engine quorum checks and delivered SOC 2 / ISO 27001 control alignment mapping.",
+      "published": true,
+      "isDemo": true,
+      "createdAt": "2026-10-21T10:00:00.000Z"
+    }
+  ],
+  "findingTemplates": [
+    {
+      "id": "tpl-reentrancy",
+      "title": "Cross-Function Reentrancy in Withdrawal Settlement",
+      "severity": "Critical",
+      "cvss": 9.3,
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:H",
+      "cwe": "SWC-107 / CWE-841",
+      "asset": "VaultSettlement.sol",
+      "remediation": "Enforce Checks-Effects-Interactions (CEI), apply nonReentrant guards across all state-mutating external entrypoints, and settle internal accounting prior to external token transfers.",
+      "isDemo": true
+    },
+    {
+      "id": "tpl-race-withdraw",
+      "title": "Race Condition in Concurrent Fiat/Crypto Withdrawal API",
+      "severity": "Critical",
+      "cvss": 9.1,
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H",
+      "cwe": "CWE-362",
+      "asset": "POST /api/v2/withdrawals",
+      "remediation": "Wrap balance verification and ledger debit inside a serializable database transaction with row-level locking (SELECT ... FOR UPDATE) and idempotency keys.",
+      "isDemo": true
+    },
+    {
+      "id": "tpl-mpc-policy",
+      "title": "Insufficient Policy Quorum Validation on Signing Gateway",
+      "severity": "High",
+      "cvss": 8.2,
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:N/I:H/A:L",
+      "cwe": "CWE-863",
+      "asset": "Custody Policy Engine",
+      "remediation": "Verify cryptographic quorum signatures inside the isolated signer enclave independently of the orchestration API layer.",
+      "isDemo": true
+    },
+    {
+      "id": "tpl-idor-kyc",
+      "title": "Broken Object Level Authorization (BOLA) on KYC Document Endpoint",
+      "severity": "High",
+      "cvss": 7.5,
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+      "cwe": "CWE-639",
+      "asset": "GET /api/v1/compliance/docs/{docId}",
+      "remediation": "Bind document lookup strictly to the authenticated account/organisation identifier and issue short-lived signed storage URLs.",
+      "isDemo": true
+    },
+    {
+      "id": "tpl-jwt-alg",
+      "title": "Weak Session Token Expiration & Missing Token Revocation on Password Reset",
+      "severity": "Medium",
+      "cvss": 5.4,
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+      "cwe": "CWE-613",
+      "asset": "Auth Gateway",
+      "remediation": "Invalidate all active refresh tokens and increment user token-version claims upon password or MFA changes.",
+      "isDemo": true
+    }
+  ],
+  "posts": [
+    {
+      "id": "demo-post-1",
+      "title": "Anatomy of an Exchange Withdrawal Race Condition",
+      "category": "Exchange Security",
+      "readTime": "6 min read",
+      "summary": "How concurrent API requests bypass optimistic ledger checks in high-throughput trading platforms, and how deterministic locking prevents double-spends.",
+      "body": "High-throughput digital asset exchanges frequently separate order matching from balance settlement. When withdrawal microservices read an available balance before committing an atomic ledger hold, two parallel HTTP/2 requests can pass balance checks simultaneously. NexaBot recommends serializable ledger reservations, unique idempotency keys enforced at the database constraint layer, and out-of-band reconciliation alarms.",
+      "date": "2026-12-01",
+      "published": true,
+      "isDemo": true
+    },
+    {
+      "id": "demo-post-2",
+      "title": "Hardening MPC & Multisig Key Ceremonies for Custodians",
+      "category": "Custody Architecture",
+      "readTime": "8 min read",
+      "summary": "Operational and cryptographic controls for distributed key generation, quorum policy enforcement, and disaster-recovery shard storage.",
+      "body": "Threshold cryptography removes single points of key compromise, yet custody incidents often arise in the surrounding orchestration layer: unauthenticated policy updates, predictable nonce generation, or untested recovery ceremonies. Our custody reviews inspect both the cryptographic protocol implementation and the human operational runbooks.",
+      "date": "2026-11-19",
+      "published": true,
+      "isDemo": true
+    }
+  ],
+  "faqs": [
+    {
+      "id": "demo-faq-1",
+      "q": "Can testing be performed in staging instead of production?",
+      "a": "Yes. Most smart contract, API, and exchange audits are executed against isolated staging or forked mainnet environments with deterministic test funds, supplemented by carefully scoped read-only production checks where authorised.",
+      "published": true,
+      "isDemo": true
+    }
+  ],
+  "demoEngagement": {
+    "org": {
+      "id": "demo-org-acme",
+      "name": "Apex Digital Exchange (Demo)",
+      "isDemo": true
+    },
+    "engagement": {
+      "id": "ENG-DEMO-2026",
+      "orgId": "demo-org-acme",
+      "title": "Spot Exchange API & Custody Vault Security Audit (DEMO)",
+      "services": ["Exchange & Trading Platform Security", "Smart Contract Audits", "Wallet & Custody Architecture Review"],
+      "stageIndex": 5,
+      "stages": ["Scoping", "Authorisation & RoE", "Kickoff", "Testing", "Reporting", "Remediation", "Retest", "Closed"],
+      "auditors": ["Lead Security Engineer (CREST)"],
+      "assets": [
+        { "type": "API", "target": "https://api-staging.apex-demo.example", "env": "Staging" },
+        { "type": "Smart Contract", "target": "0x0000...DemoVault (Ethereum Sepolia)", "env": "Testnet" }
+      ],
+      "dates": { "kickoff": "2026-12-01", "targetReport": "2026-12-18" },
+      "ndaAccepted": true,
+      "rulesAccepted": true,
+      "status": "active",
+      "isDemo": true,
+      "createdAt": "2026-12-01"
+    },
+    "findings": [
+      {
+        "id": "FND-DEMO-01",
+        "engagementId": "ENG-DEMO-2026",
+        "orgId": "demo-org-acme",
+        "title": "Race Condition in Concurrent Withdrawal Endpoint",
+        "severity": "Critical",
+        "cvss": 9.1,
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H",
+        "cwe": "CWE-362",
+        "asset": "POST /api/v2/withdrawals",
+        "status": "ready_for_retest",
+        "evidence": "Two concurrent POST requests with identical user session initiated duplicate balance debits before ledger lock settled.",
+        "remediation": "Use SELECT ... FOR UPDATE inside an atomic database transaction with unique client idempotency keys.",
+        "published": true,
+        "isDemo": true,
+        "createdAt": "2026-12-08"
+      },
+      {
+        "id": "FND-DEMO-02",
+        "engagementId": "ENG-DEMO-2026",
+        "orgId": "demo-org-acme",
+        "title": "Missing Slippage Floor on Settlement Vault Swap",
+        "severity": "High",
+        "cvss": 7.4,
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+        "cwe": "SWC-114",
+        "asset": "SettlementVault.sol#L142",
+        "status": "open",
+        "evidence": "swapAndSettle() accepts minAmountOut = 0 without deadline validation, exposing rebalancing transactions to MEV sandwiching.",
+        "remediation": "Enforce a signed TWAP-bounded minimum output and strict block.timestamp deadline.",
+        "published": true,
+        "isDemo": true,
+        "createdAt": "2026-12-09"
+      }
+    ],
+    "invoice": {
+      "id": "INV-DEMO-1001",
+      "orgId": "demo-org-acme",
+      "engagementId": "ENG-DEMO-2026",
+      "number": "NB-2026-1001",
+      "currency": "USD",
+      "amount": 12500,
+      "status": "unpaid",
+      "dueDate": "2026-12-25",
+      "items": [
+        { "desc": "Spot Exchange API & Matching Engine Security Audit", "qty": 1, "unit": 8500 },
+        { "desc": "EVM Settlement Smart Contract Audit & Retest", "qty": 1, "unit": 4000 }
+      ],
+      "isDemo": true,
+      "createdAt": "2026-12-01"
+    }
+  }
+}
