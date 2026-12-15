@@ -1399,6 +1399,7 @@ function openModal(id) {
   if (m) m.classList.add("active");
 }
 function closeModal(id) { const m = $(id); if (m) m.classList.remove("active"); }
+function openCalModal() { openModal("modal-cal"); }
 document.querySelectorAll(".mb").forEach(m => m.addEventListener("click", e => { if (e.target === m && m.id !== "modal-auth") m.classList.remove("active"); }));
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".mb.active").forEach(m => { if (m.id !== "modal-auth") m.classList.remove("active"); }); });
 
