@@ -23,7 +23,7 @@
 <meta name="twitter:description" content="Specialist cyber security audits for exchanges, smart contracts, custody architecture, and enterprise APIs." />
 <meta name="twitter:image" content="https://cdn.nexabot.shop/logos/nexabot-logo.png" />
 <meta name="twitter:image:alt" content="NexaBot® Cyber Security Auditing Firm" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://www.gstatic.com https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com https://widget.trustpilot.com https://www.googletagmanager.com https://apis.google.com https://app.cal.com https://cal.com https://*.cal.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' https://cdn.nexabot.shop https: data: blob:; connect-src 'self' https://nexabot-storage-api.developer-suprotim.workers.dev https://cdn.nexabot.shop https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.paypal.com https://www.paypalobjects.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://cal.com https://*.cal.com https://app.cal.com; frame-src 'self' https://cal.com https://*.cal.com https://app.cal.com https://www.paypal.com https://*.paypal.com https://widget.trustpilot.com;" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://www.gstatic.com https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com https://widget.trustpilot.com https://www.googletagmanager.com https://apis.google.com https://app.cal.com https://cal.com https://*.cal.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' https://cdn.nexabot.shop https: data: blob:; connect-src 'self' https://*.firebaseapp.com https://nexabot-storage-api.developer-suprotim.workers.dev https://cdn.nexabot.shop https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.paypal.com https://www.paypalobjects.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://cal.com https://*.cal.com https://app.cal.com; frame-src 'self' https://*.firebaseapp.com https://apis.google.com https://cal.com https://*.cal.com https://app.cal.com https://www.paypal.com https://*.paypal.com https://widget.trustpilot.com;" />
 <link rel="icon" type="image/png" href="logos/nexabot-logo.png" />
 <link rel="apple-touch-icon" href="https://cdn.nexabot.shop/logos/nexabot-logo.png" />
 
@@ -33,7 +33,47 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
 <script src="https://www.paypal.com/sdk/js?client-id=BAACylQi88Jo95HU3YkvcusJSZPGDH-XqBf0xP-4iIDjogJA7UB0Io-jVKjtepATI95Vp-gqzwr0dZYHdw&components=hosted-buttons&disable-funding=venmo&currency=USD" crossorigin="anonymous" async></script>
 <script src="https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js" async></script>
-<script src="https://app.cal.com/embed/embed.js" async onerror="window.__calEmbedBlocked=true"></script>
+<script>
+/* Early-bound helpers: defined before any <img onerror> can fire, so inline handlers never hit an undefined function. */
+(function () {
+  window.__NX_CDN = window.__NX_CDN || "https://cdn.nexabot.shop";
+  /* Logo loader chain: local logos/<file> -> Cloudflare R2 CDN -> /logos/<file> -> flat typographic/icon fallback (no broken <img>) */
+  window.handleLogoErr = function (img, file, isBrand) {
+    try {
+      var step = Number(img.dataset.errStep || "0");
+      var f = String(file || "").replace(/^\/+/, "").replace(/^logos\//, "");
+      delete img.dataset.nxTone;
+      if (step === 0) { img.dataset.errStep = "1"; img.src = String(window.__NX_CDN).replace(/\/+$/, "") + "/logos/" + f; return; }
+      if (step === 1) { img.dataset.errStep = "2"; img.src = "/logos/" + f; return; }
+      img.onerror = null;
+      img.style.display = "none";
+      var p = img.parentElement, fb = p && p.querySelector(".logo-fallback");
+      if (fb) fb.classList.remove("hidden");
+    } catch (_) {}
+  };
+  /* Contrast helper for dark surfaces: near-monochrome DARK transparent logos are rendered white (no glow, no box).
+     Cross-origin images without CORS taint the canvas; in that case the logo is simply left untouched. */
+  function adapt(img) {
+    try {
+      if (!img.classList.contains("logo-on-dark") || img.dataset.nxTone || !img.naturalWidth) return;
+      img.dataset.nxTone = "1";
+      var w = 48, h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      var x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
+      var d = x.getImageData(0, 0, w, h).data, n = 0, dark = 0, tot = w * h;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 40) continue; n++;
+        if ((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255 < 0.32) dark++;
+      }
+      if (n > 20 && n / tot < 0.97 && dark / n > 0.8) img.classList.add("logo-tone-light");
+    } catch (_) {}
+  }
+  document.addEventListener("load", function (e) { if (e.target && e.target.tagName === "IMG") adapt(e.target); }, true);
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("img.logo-on-dark").forEach(function (i) { if (i.complete) adapt(i); });
+  });
+})();
+</script>
 
 <!-- Fonts & Icons -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,7 +81,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 <script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={corePlugins:{preflight:false}}</script>
+<script>try{if(window.tailwind)tailwind.config={corePlugins:{preflight:false}}}catch(_){}</script>
 
 <!-- Firebase Compat SDK v10.8.0 (App, Auth, Firestore, Analytics — R2 handles file storage) -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -219,8 +259,11 @@ h1,h2,h3,h4,.h-font{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02e
 .grad{background:linear-gradient(105deg,var(--toxic),var(--ice) 55%,var(--ultra));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 
 /* Resilient Dark-BG Logo Styling */
-.logo-on-dark{object-fit:contain;filter:drop-shadow(0 0 2px rgba(255,255,255,.35))}
-.logo-pill{display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:4px 7px}
+.logo-on-dark{object-fit:contain;display:block}
+.logo-tone-light{filter:brightness(0) invert(1)}
+.logo-pill{display:inline-flex;align-items:center;justify-content:center}
+.logo-fallback-txt{font-family:'Space Grotesk',sans-serif;font-weight:700;color:#E6EDF5;letter-spacing:.02em;white-space:nowrap}
+.logo-fallback.hidden{display:none}
 
 /* Surfaces & Cards */
 .noir-bg{background:radial-gradient(ellipse 80% 50% at 15% 0%,rgba(57,255,136,.07),transparent 60%),radial-gradient(ellipse 65% 45% at 88% 12%,rgba(34,211,238,.08),transparent 55%),radial-gradient(ellipse 60% 45% at 50% 100%,rgba(124,92,255,.08),transparent 60%),var(--void)}
@@ -729,11 +772,11 @@ table.dt{width:100%;border-collapse:collapse;font-size:.81rem}
           </div>
           <div id="tc-pentester-wrap" class="pt-3 hidden" style="border-top:1px solid var(--line)">
             <h4 class="mono text-xs uppercase tracking-wider mb-3" style="color:var(--toxic)">In-House Assessor Certifications</h4>
-            <div id="tc-pentester" class="flex flex-wrap gap-2"></div>
+            <div id="tc-pentester" class="flex flex-wrap items-center gap-x-7 gap-y-4"></div>
           </div>
           <div id="tc-press-wrap" class="pt-3 hidden" style="border-top:1px solid var(--line)">
-            <h4 class="mono text-xs uppercase tracking-wider mb-3" style="color:var(--hazard)">Verified Recognitions &amp; Press</h4>
-            <div id="tc-press" class="flex flex-wrap gap-3"></div>
+            <h4 class="mono text-xs uppercase tracking-wider mb-3" style="color:var(--hazard)">Press &amp; Awards</h4>
+            <div id="tc-press" class="flex flex-wrap items-center gap-x-7 gap-y-4"></div>
           </div>
         </div>
 
@@ -923,8 +966,8 @@ table.dt{width:100%;border-collapse:collapse;font-size:.81rem}
         <p class="text-xs leading-relaxed max-w-sm">Specialist cyber security auditing firm for cryptocurrency platforms, exchanges, smart contracts, custody systems, and enterprise APIs.</p>
         <div class="inline-flex items-center gap-3 p-3 rounded-xl" style="background:rgba(19,27,38,.8);border:1px solid var(--line)">
           <span class="logo-pill">
-            <img src="logos/msme-udyam-badge.png" alt="MSME Udyam Government Registered Badge" class="logo-on-dark" style="height:30px;width:auto" onerror="handleLogoErr(this,'msme-udyam-badge.png',false)" />
-            <i class="fa-solid fa-landmark text-base hidden logo-fallback" style="color:var(--toxic)" aria-hidden="true"></i>
+            <img src="logos/msme-udyam-badge.png" alt="MSME Udyam Government Registered Badge" class="logo-on-dark" style="height:44px;width:auto;max-width:120px" onerror="handleLogoErr(this,'msme-udyam-badge.png',false)" />
+            <i class="fa-solid fa-landmark text-2xl hidden logo-fallback" style="color:var(--toxic)" aria-hidden="true"></i>
           </span>
           <div>
             <div class="text-xs font-bold text-white">MSME Govt. Registered</div>
@@ -1050,7 +1093,16 @@ table.dt{width:100%;border-collapse:collapse;font-size:.81rem}
       <h2 id="auth-title" class="text-xl font-bold text-white">Client Portal Sign In</h2>
       <button type="button" class="btn btn-ghost btn-xs" onclick="closeModal('modal-auth')" aria-label="Close authentication modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </div>
-    <div id="auth-msg" class="msg"></div>
+    <div id="auth-msg" class="msg" role="alert" aria-live="assertive"></div>
+    <div id="auth-diag" class="hidden mb-3 p-3 rounded-xl text-xs space-y-2" role="alert" style="background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.45);color:#FFE2A8">
+      <div><strong style="color:var(--hazard)"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Admin role not provisioned</strong></div>
+      <div id="auth-diag-text" class="leading-relaxed"></div>
+      <div class="mono break-all p-2 rounded-lg" style="background:rgba(0,0,0,.35);color:#fff">UID: <span id="auth-diag-uid"></span></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-ghost btn-xs" onclick="copyAuthDiagUid()" aria-label="Copy the user UID"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copy UID</button>
+        <button type="button" class="btn btn-ghost btn-xs" onclick="copyAuthDiagDoc()" aria-label="Copy the Firestore document path and role JSON"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copy roles/{uid} + JSON</button>
+      </div>
+    </div>
     <div class="grid grid-cols-2 gap-2 p-1 rounded-xl mb-4" style="background:rgba(255,255,255,.04)">
       <button type="button" id="auth-tab-client" class="btn btn-sm" onclick="setAuthPortal('client')">Client Portal</button>
       <button type="button" id="auth-tab-admin" class="btn btn-sm" onclick="setAuthPortal('admin')">Operations (Admin)</button>
@@ -1068,7 +1120,11 @@ table.dt{width:100%;border-collapse:collapse;font-size:.81rem}
       </div>
       <div id="auth-admin-note" class="hidden p-2.5 rounded-lg text-xs space-y-2" style="background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.3);color:var(--ice)">
         <div><i class="fa-solid fa-lock" aria-hidden="true"></i> Staff roles (<span class="mono">superadmin / auditor / finance / support</span>) require a matching <span class="mono">roles/{uid}</span> document in Firestore.</div>
-        <button type="button" class="btn btn-ghost btn-xs" onclick="prefillAdminEmail()"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Fill Admin Email (support@nexabot.shop)</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-ghost btn-xs" onclick="prefillAdminEmail()"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Fill Admin Email (support@nexabot.shop)</button>
+          <button type="button" id="auth-helper-fill" class="btn btn-ghost btn-xs hidden" onclick="adminHelperFill(false)"><i class="fa-solid fa-key" aria-hidden="true"></i> Fill Admin Credentials</button>
+          <button type="button" id="auth-helper-quick" class="btn btn-ice btn-xs hidden" onclick="adminHelperFill(true)"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Quick Admin Sign-In</button>
+        </div>
       </div>
       <div><label class="lbl" for="auth-email">Work Email</label><input id="auth-email" type="email" required autocomplete="email" class="inp" placeholder="security@company.com" /></div>
       <div>
@@ -1179,6 +1235,17 @@ const R2_CONFIG = {
   workerUrl: "https://nexabot-storage-api.developer-suprotim.workers.dev",
   publicCdnUrl: "https://cdn.nexabot.shop",
   uploadToken: "" // Set your R2 X-Upload-Token here or configure per-session in Admin -> Settings
+};
+window.__NX_CDN = R2_CONFIG.publicCdnUrl; // keeps the early logo-loader in sync with this config
+
+/* Admin sign-in helper (Section 8). NOTE: anything placed here is visible to anyone who views the page source.
+   By default the helper buttons are hidden on the production domain; set enableOnProduction:true only if you accept that exposure. */
+const ADMIN_HELPER = {
+  enabled: true,
+  enableOnProduction: false,
+  productionHosts: ["nexabot.shop", "www.nexabot.shop"],
+  email: "support@nexabot.shop",
+  password: "Suprotim@2005"
 };
 
 const CONFIG = {
@@ -1457,26 +1524,6 @@ const ago = iso => {
   return Math.floor(h / 24) + "d ago";
 };
 
-function handleLogoErr(img, file, isBrand) {
-  const step = Number(img.dataset.errStep || "0");
-  const cleanFile = String(file || "").replace(/^\/+/, "").replace(/^logos\//, "");
-  if (step === 0) {
-    img.dataset.errStep = "1";
-    img.src = `${R2_CONFIG.publicCdnUrl.replace(/\/+$/, "")}/logos/${cleanFile}`;
-    return;
-  }
-  if (step === 1) {
-    img.dataset.errStep = "2";
-    img.src = `/logos/${cleanFile}`;
-    return;
-  }
-  img.style.display = "none";
-  if (!isBrand && img.parentElement) {
-    const fb = img.parentElement.querySelector(".logo-fallback");
-    if (fb) fb.classList.remove("hidden");
-  }
-}
-
 function sevClass(sev) {
   const s = String(sev || "Info").toLowerCase();
   return s === "critical" ? "sev-critical" : s === "high" ? "sev-high" : s === "medium" ? "sev-medium" : s === "low" ? "sev-low" : "sev-info";
@@ -1534,11 +1581,32 @@ function dlBlob(blob, filename) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+/* Cal.com embed.js: injected on demand, fully guarded so blocked third-party scripts/frames never throw */
+let _calEmbedPromise = null;
+function loadCalEmbed() {
+  if (_calEmbedPromise) return _calEmbedPromise;
+  _calEmbedPromise = new Promise(resolve => {
+    try {
+      const sc = document.createElement("script");
+      sc.src = "https://app.cal.com/embed/embed.js";
+      sc.async = true;
+      sc.onload = () => resolve(true);
+      sc.onerror = () => { window.__calEmbedBlocked = true; resolve(false); };
+      document.head.appendChild(sc);
+    } catch (_) { window.__calEmbedBlocked = true; resolve(false); }
+  });
+  return _calEmbedPromise;
+}
 function openModal(id) {
   if (id === "modal-cal") {
-    const f = $("cal-modal-frame");
-    if (f && !f.src) f.src = f.dataset.src;
-    track("call_booked_click", { source: "modal" });
+    try {
+      const f = $("cal-modal-frame");
+      if (f && (!f.getAttribute("src") || f.getAttribute("src") === "about:blank")) f.src = CONFIG.company.calEmbedUrl;
+      const a = $("cal-modal-open-link");
+      if (a) a.href = CONFIG.company.calUrl;
+      loadCalEmbed();
+      track("call_booked_click", { source: "modal" });
+    } catch (_) {}
   }
   const m = $(id);
   if (m) m.classList.add("active");
@@ -1691,6 +1759,22 @@ const store = {
     const url = safeUrl(data.url || data.publicUrl || "") || fallbackUrl;
     return { path: cleanKey, url, bucketType, name: file.name, size: file.size, type: file.type };
   },
+  async openFile(path, storedUrl = "") {
+    const url = await store.getUrl(path, storedUrl);
+    if (!url) throw new Error("File URL unavailable.");
+    const worker = R2_CONFIG.workerUrl.replace(/\/+$/, "") + "/";
+    if (!url.startsWith(worker)) { window.open(url, "_blank", "noopener,noreferrer"); return; }
+    /* Private R2 objects live behind the Worker, which expects X-Upload-Token on reads too; a bare new-tab GET cannot send it. */
+    const token = getR2Token();
+    try {
+      const res = await fetch(url, { headers: { "X-Upload-Token": token, "X-Bucket-Type": "private" } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const blob = await res.blob();
+      dlBlob(blob, String(path || url).split("/").pop() || "download");
+    } catch (_) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  },
   async getUrl(path, storedUrl = "") {
     if (safeUrl(storedUrl)) return safeUrl(storedUrl);
     const cleanKey = String(path || "").replace(/^\/+/, "");
@@ -1789,8 +1873,8 @@ const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-red
 
 (function initMatrixAndHero() {
   const canvas = $("matrix-canvas");
-  if (canvas && !reducedMotion()) {
-    const ctx = canvas.getContext("2d");
+  const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+  if (canvas && ctx && !reducedMotion()) {
     let rafId = null, visible = true, cols = 0, drops = [];
     const chars = "0123456789ABCDEF$#/>_";
     const resize = () => {
@@ -1939,20 +2023,17 @@ function renderTrustElements() {
     creds.map(c => `<span class="chip st-ok"><i class="fa-solid fa-certificate" aria-hidden="true"></i> ${esc(c.name)}</span>`).join("") +
     stats.map(s => `<span class="chip st-mut">${esc(s.label)}: <strong class="text-white ml-1">${esc(s.value)}</strong></span>`).join("");
 
-  const clientCard = c => `<div class="flex items-center gap-2.5 px-4 py-2 rounded-xl" style="background:rgba(19,27,38,.78);border:1px solid var(--line)">
-    <span class="logo-pill">
-      <img src="${esc(c.logo)}" alt="${esc(c.name)} logo" class="logo-on-dark" style="height:20px;width:auto" onerror="handleLogoErr(this,'${esc(c.logo.replace(/^logos\//,''))}',false)" />
-      <i class="fa-solid fa-building-shield text-xs hidden logo-fallback" style="color:var(--toxic)" aria-hidden="true"></i>
-    </span>
-    <span class="h-font font-bold text-sm tracking-wide text-white">${esc(c.name)}</span>
+  const clientCard = (c, dup) => `<div class="flex items-center justify-center px-6 h-14" title="${esc(c.name)}"${dup ? ' aria-hidden="true"' : ""}>
+    <img src="${esc(c.logo)}" alt="${dup ? "" : esc(c.name) + " logo"}" class="logo-on-dark" style="height:34px;width:auto;max-width:150px" onerror="handleLogoErr(this,'${esc(c.logo.replace(/^logos\//,''))}',false)" />
+    <span class="logo-fallback logo-fallback-txt hidden text-sm">${esc(c.name)}</span>
   </div>`;
-  $("clients-marquee").innerHTML = clients.length ? [...clients, ...clients].map(clientCard).join("") : `<span class="text-xs" style="color:var(--muted)">Client roster managed in Trust Center.</span>`;
+  $("clients-marquee").innerHTML = clients.length ? [...clients.map(c => clientCard(c, false)), ...clients.map(c => clientCard(c, true))].join("") : `<span class="text-xs" style="color:var(--muted)">Client roster managed in Trust Center.</span>`;
 
   $("cred-strip-grid").innerHTML = creds.map(c => `
     <div class="card edge-lit p-4 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 p-1.5" style="background:rgba(255,255,255,.08);border:1px solid var(--line)">
-          <img src="${esc(c.logo)}" alt="${esc(c.name)} accreditation badge" class="max-h-9 w-auto logo-on-dark" onerror="handleLogoErr(this,'${esc(c.logo.replace(/^logos\//,''))}',false)" />
+        <div class="w-14 h-14 flex items-center justify-center flex-shrink-0">
+          <img src="${esc(c.logo)}" alt="${esc(c.name)} accreditation badge" class="max-h-12 max-w-full w-auto logo-on-dark" onerror="handleLogoErr(this,'${esc(c.logo.replace(/^logos\//,''))}',false)" />
           <i class="fa-solid fa-shield-halved text-lg hidden logo-fallback" style="color:var(--toxic)" aria-hidden="true"></i>
         </div>
         <div>
@@ -1985,10 +2066,17 @@ function renderTrustElements() {
     </div>`).join("");
 
   $("tc-pentester-wrap").classList.toggle("hidden", !certs.length);
-  $("tc-pentester").innerHTML = certs.map(p => `<span class="chip st-ok"><img src="${esc(p.logo)}" alt="${esc(p.name)} certification" class="h-3.5 w-auto logo-on-dark" onerror="handleLogoErr(this,'${esc(p.logo.replace(/^logos\//,''))}',true)"> ${esc(p.name)}</span>`).join("");
+  const logoTile = (p, alt) => {
+    const inner = `<img src="${esc(p.logo)}" alt="${esc(alt)}" class="logo-on-dark" style="height:30px;width:auto;max-width:150px" onerror="handleLogoErr(this,'${esc(p.logo.replace(/^logos\//,''))}',false)" /><span class="logo-fallback logo-fallback-txt hidden text-xs">${esc(p.name)}</span>`;
+    const u = safeUrl(p.url);
+    return u
+      ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center h-10 hover:opacity-80" title="${esc(p.name)}" aria-label="${esc(p.name)} (opens in a new tab)">${inner}</a>`
+      : `<span class="inline-flex items-center justify-center h-10" title="${esc(p.name)}">${inner}</span>`;
+  };
+  $("tc-pentester").innerHTML = certs.map(p => logoTile(p, p.name + " certification")).join("");
 
   $("tc-press-wrap").classList.toggle("hidden", !press.length);
-  $("tc-press").innerHTML = press.map(p => `<span class="chip st-warn"><img src="${esc(p.logo)}" alt="${esc(p.name)} recognition" class="h-3.5 w-auto logo-on-dark" onerror="handleLogoErr(this,'${esc(p.logo.replace(/^logos\//,''))}',true)"> ${esc(p.name)}</span>`).join("");
+  $("tc-press").innerHTML = press.map(p => logoTile(p, p.name + " recognition")).join("");
 }
 
 function renderPublicSections() {
@@ -2549,6 +2637,9 @@ const auth = {
         this.applyNav();
         const diagErr = new Error(`Admin role check failed for UID ${fbUser.uid}: ${why}. Create Firestore document roles/${fbUser.uid} with {"role":"superadmin"}.`);
         diagErr.code = res.roleErr && res.roleErr.code ? res.roleErr.code : "auth/role-missing";
+        diagErr.uid = fbUser.uid;
+        diagErr.email = fbUser.email || email;
+        diagErr.why = why;
         throw diagErr;
       }
       if (!res.profile) {
@@ -2638,7 +2729,8 @@ function openAuth(portal = "client", mode = "login") {
     if (portal === "admin" && !auth.isStaff()) {
       $("auth-mode").value = "login";
       setAuthPortal("admin");
-      setMsg("auth-msg", `Currently signed in as ${auth.user.email} (UID: ${auth.user.id}), which lacks a staff role in Firestore roles/${auth.user.id}. Sign in with a staff account or add {"role":"superadmin"} to roles/${auth.user.id}.`, "info");
+      setMsg("auth-msg", `Currently signed in as ${auth.user.email}, which lacks a staff role in Firestore. Sign in with a staff account or provision the roles document below.`, "info");
+      showAuthDiag(auth.user.id, auth.user.email, "no staff role resolved for this UID");
       openModal("modal-auth");
       return;
     }
@@ -2648,6 +2740,7 @@ function openAuth(portal = "client", mode = "login") {
   $("auth-mode").value = (mode === "register" && portal !== "admin") ? "register" : "login";
   setAuthPortal(portal);
   setMsg("auth-msg", "");
+  hideAuthDiag();
   openModal("modal-auth");
 }
 
@@ -2665,6 +2758,35 @@ function setAuthPortal(portal) {
   $("auth-submit-btn").textContent = isReg ? "Create Account & Verify Email" : "Sign In";
   $("auth-toggle-lbl").textContent = isReg ? "Already registered?" : "New organisation?";
   $("auth-pass").autocomplete = isReg ? "new-password" : "current-password";
+  const helperOn = portal === "admin" && adminHelperActive();
+  $("auth-helper-fill").classList.toggle("hidden", !helperOn);
+  $("auth-helper-quick").classList.toggle("hidden", !helperOn);
+}
+
+/* Admin diagnostics banner: shows the exact UID that needs roles/{uid} = {"role":"superadmin"} */
+function showAuthDiag(uid, email, why) {
+  const box = $("auth-diag");
+  if (!box) return;
+  $("auth-diag-uid").textContent = uid || "";
+  $("auth-diag-text").textContent = `${email ? email + " signed in with Firebase Auth, but" : "Signed in, but"} the Firestore role check failed (${why || "unknown"}). In Firebase Console -> Firestore -> collection "roles", add a document whose Document ID is the UID below, with the field role = "superadmin" (or another staff role: ${STAFF_ROLES.join(", ")}). Also confirm your Firestore rules let a user read roles/{their own uid}.`;
+  box.classList.remove("hidden");
+}
+function hideAuthDiag() { const box = $("auth-diag"); if (box) box.classList.add("hidden"); }
+function copyAuthDiagUid() { copyText($("auth-diag-uid").textContent); }
+function copyAuthDiagDoc() { const uid = $("auth-diag-uid").textContent; copyText(`roles/${uid}  {"role":"superadmin"}`); }
+
+function adminHelperActive() {
+  if (!ADMIN_HELPER.enabled) return false;
+  const host = String(location.hostname || "").toLowerCase();
+  return ADMIN_HELPER.enableOnProduction || !ADMIN_HELPER.productionHosts.includes(host);
+}
+function adminHelperFill(submit) {
+  if (!adminHelperActive()) return;
+  $("auth-email").value = ADMIN_HELPER.email;
+  $("auth-pass").value = ADMIN_HELPER.password;
+  setMsg("auth-msg", "");
+  if (submit) { const f = $("auth-form"); if (f.requestSubmit) f.requestSubmit(); else $("auth-submit-btn").click(); }
+  else $("auth-submit-btn").focus();
 }
 
 function toggleAuthMode() {
@@ -2710,6 +2832,7 @@ $("auth-form").addEventListener("submit", async e => {
   const pw = $("auth-pass").value;
   const btn = $("auth-submit-btn");
   setMsg("auth-msg", "");
+  hideAuthDiag();
   try {
     if (mode === "register") {
       const name = $("reg-name").value.trim(), org = $("reg-org").value.trim();
@@ -2727,6 +2850,7 @@ $("auth-form").addEventListener("submit", async e => {
     }
   } catch (err) {
     setMsg("auth-msg", errMsg(err), "error");
+    if (err && err.uid) showAuthDiag(err.uid, err.email, err.why);
   } finally {
     setBusy(btn, false);
   }
@@ -3473,22 +3597,21 @@ async function downloadPublishedReport(rid) {
   const r = STATE.reports.find(x => x.id === rid);
   if (!r) return;
   await guard(async () => {
-    const url = await store.getUrl(r.storagePath, r.storageUrl || "");
     await store.upd("reports", rid, {
       downloadCount: (r.downloadCount || 0) + 1,
       lastDownloadedBy: auth.user.email,
       lastDownloadedAt: nowIso()
     }).catch(() => {});
     track("report_downloaded", { reportId: rid, type: r.type });
-    window.open(url, "_blank", "noopener,noreferrer");
+    await store.openFile(r.storagePath, r.storageUrl || "");
   });
 }
 
 async function openPaymentProof(invId) {
   const inv = [...STATE.invoices, ...STATE.admin.invoices].find(x => x.id === invId);
   if (!inv) return;
-  const url = await store.getUrl(inv.proofPath, inv.proofUrl || "");
-  if (url) window.open(url, "_blank", "noopener,noreferrer");
+  try { await store.openFile(inv.proofPath, inv.proofUrl || ""); }
+  catch (err) { flash(errMsg(err), "error"); }
 }
 
 function openInvoiceModal(invId) {
