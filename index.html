@@ -945,11 +945,11 @@ table.dt{width:100%;border-collapse:collapse;font-size:.81rem}
       </div>
       <div class="lg:col-span-7 panel overflow-hidden">
         <div class="px-4 py-3 flex items-center justify-between" style="background:rgba(19,27,38,.9);border-bottom:1px solid var(--line)">
-          <span class="mono text-xs text-white"><i class="fa-solid fa-calendar-days" style="color:var(--toxic)" aria-hidden="true"></i> Book a Scoping Call (15-min Security Triage)</span>
-          <a href="https://cal.com/nexabotsecindia/15-min-nexabot-call" target="_blank" rel="noopener noreferrer" class="mono text-xs" style="color:var(--ice)">Open in new tab <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+          <span class="mono text-xs text-white"><i class="fa-solid fa-calendar-days" style="color:var(--toxic)" aria-hidden="true"></i> Book a Scoping Call (30-Min Security Expert &amp; Scoping Call)</span>
+          <a href="https://cal.com/nexabotsecindia/30-min-security-expert-scoping-call" target="_blank" rel="noopener noreferrer" class="mono text-xs" style="color:var(--ice)">Open in new tab <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
         </div>
         <div style="height:460px;background:#070A0F">
-          <iframe title="Book a Scoping Call with NexaBot" src="https://cal.com/nexabotsecindia/15-min-nexabot-call?embed=true" loading="lazy" class="w-full h-full border-0"></iframe>
+          <iframe title="Book a Scoping Call with NexaBot" src="https://cal.com/nexabotsecindia/30-min-security-expert-scoping-call?embed=true" loading="lazy" class="w-full h-full border-0"></iframe>
         </div>
       </div>
     </div>
@@ -1170,17 +1170,17 @@ table.dt{width:100%;border-collapse:collapse;font-size:.81rem}
 <div id="modal-cal" class="mb" role="dialog" aria-modal="true" aria-labelledby="cal-modal-title">
   <div class="mbox xl" style="padding:1rem">
     <div class="flex items-center justify-between gap-2 mb-3 px-1">
-      <h2 id="cal-modal-title" class="text-lg font-bold text-white"><i class="fa-solid fa-calendar-check" style="color:var(--toxic)" aria-hidden="true"></i> Book a Scoping Call — Talk to a Security Engineer</h2>
+      <h2 id="cal-modal-title" class="text-lg font-bold text-white"><i class="fa-solid fa-calendar-check" style="color:var(--toxic)" aria-hidden="true"></i> Book a Scoping Call — 30-Min Security Expert &amp; Scoping Call</h2>
       <div class="flex items-center gap-2">
-        <a id="cal-modal-open-link" href="https://cal.com/nexabotsecindia/15-min-nexabot-call" target="_blank" rel="noopener noreferrer" class="btn btn-ice btn-xs">Open in New Tab <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+        <a id="cal-modal-open-link" href="https://cal.com/nexabotsecindia/30-min-security-expert-scoping-call" target="_blank" rel="noopener noreferrer" class="btn btn-ice btn-xs">Open in New Tab <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
         <button type="button" class="btn btn-ghost btn-xs" onclick="closeModal('modal-cal')" aria-label="Close booking modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
     </div>
     <div style="height:540px;border-radius:12px;overflow:hidden;background:#070A0F;border:1px solid var(--line)">
-      <iframe id="cal-modal-frame" title="Cal.com Scoping Call" data-src="https://cal.com/nexabotsecindia/15-min-nexabot-call?embed=true" class="w-full h-full border-0" loading="lazy"></iframe>
+      <iframe id="cal-modal-frame" title="Cal.com Scoping Call" data-src="https://cal.com/nexabotsecindia/30-min-security-expert-scoping-call?embed=true" class="w-full h-full border-0" loading="lazy"></iframe>
     </div>
     <p class="mono text-[11px] mt-2 text-center" style="color:var(--muted)">
-      If your browser blocks embedded frames, <a href="https://cal.com/nexabotsecindia/15-min-nexabot-call" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--ice)">open the booking page directly on Cal.com</a>.
+      If your browser blocks embedded frames, <a href="https://cal.com/nexabotsecindia/30-min-security-expert-scoping-call" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--ice)">open the booking page directly on Cal.com</a>.
     </p>
   </div>
 </div>
@@ -1259,8 +1259,8 @@ const CONFIG = {
     msmeNumber: "UDYAM-WB-23-0085248",
     whatsappUrl: "https://wa.me/9474065821",
     trustpilotUrl: "https://www.trustpilot.com/review/nexabot.shop",
-    calUrl: "https://cal.com/nexabotsecindia/15-min-nexabot-call",
-    calEmbedUrl: "https://cal.com/nexabotsecindia/15-min-nexabot-call?embed=true",
+    calUrl: "https://cal.com/nexabotsecindia/30-min-security-expert-scoping-call",
+    calEmbedUrl: "https://cal.com/nexabotsecindia/30-min-security-expert-scoping-call?embed=true",
     paypalHostedButtonId: "94RBZUQRBPN3E",
     paypalNcpUrl: "https://www.paypal.com/ncp/payment/94RBZUQRBPN3E"
   },
@@ -2487,11 +2487,11 @@ function renderQuoteStep() {
       <div class="p-4 rounded-xl text-center space-y-2" style="background:rgba(57,255,136,.08);border:1px solid rgba(57,255,136,.35)">
         <i class="fa-solid fa-circle-check text-3xl" style="color:var(--toxic)" aria-hidden="true"></i>
         <h3 class="text-lg font-bold text-white">Scoping Request Logged</h3>
-        <p class="text-xs" style="color:#CBD5E1">Reference <span class="mono text-white">${esc(d.leadId || "")}</span> has been queued for our security engineering desk. Book an optional 15-minute triage call below.</p>
+        <p class="text-xs" style="color:#CBD5E1">Reference <span class="mono text-white">${esc(d.leadId || "")}</span> has been queued for our security engineering desk. Book an optional 30-Min Security Expert &amp; Scoping Call below.</p>
       </div>
       <div class="panel overflow-hidden" style="height:410px">
         <div class="px-3 py-2 flex justify-between items-center text-xs" style="background:rgba(19,27,38,.9);border-bottom:1px solid var(--line)">
-          <span class="mono text-white">15-min Security Triage</span>
+          <span class="mono text-white">30-Min Security Expert &amp; Scoping Call</span>
           <a href="${esc(CONFIG.company.calUrl)}" target="_blank" rel="noopener noreferrer" class="mono hover:underline" style="color:var(--ice)">Open in New Tab <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
         </div>
         <iframe title="Book a Scoping Call" src="${esc(CONFIG.company.calEmbedUrl)}" class="w-full border-0" style="height:372px" loading="lazy"></iframe>
@@ -3373,7 +3373,7 @@ function renderClientTab() {
     box.innerHTML = `
       <div class="panel p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 class="text-lg font-bold text-white">Book a Scoping or Debrief Call</h2><p class="text-xs" style="color:var(--muted)">Schedule directly with your security engineering team.</p></div>
+          <div><h2 class="text-lg font-bold text-white">Book a Scoping Call — 30-Min Security Expert &amp; Scoping Call</h2><p class="text-xs" style="color:var(--muted)">Schedule directly with your security engineering team.</p></div>
           <a href="${esc(CONFIG.company.calUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ice btn-xs">Open Cal.com <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
         </div>
         <div class="rounded-xl overflow-hidden" style="height:520px;border:1px solid var(--line);background:#070A0F">
@@ -4876,8 +4876,26 @@ function initPublicListeners() {
   }, 14000);
 }
 
-/* Expose core singletons on window for explicit global access */
-Object.assign(window, { $, CONFIG, R2_CONFIG, STATE, auth, router, store });
+/* Expose core singletons and every inline event handler on window */
+Object.assign(window, {
+  $, CONFIG, R2_CONFIG, ADMIN_HELPER, STATE, auth, router, store,
+  openNoticeModal, toggleMobileNav, navScroll, toggleMega, closeMegas,
+  openAuth, setAuthPortal, toggleAuthMode, prefillAdminEmail, toggleAuthPwVisibility, handleForgotPw,
+  copyAuthDiagUid, copyAuthDiagDoc, adminHelperFill,
+  openCalModal, openQuoteWizard, closeQuoteModal, qwNext, qwPrev, submitQuoteWizard,
+  openServiceModal, openPostModal, openLegalModal, selectAttackNode, updateEstimator, sendEstimatorQuote, toggleFaq,
+  togglePortalSidebar, switchActiveOrg, resendVerifyEmail, openModal, closeModal,
+  openFindingModal, submitFindingComment, markReadyForRetest, downloadPublishedReport, openPaymentProof,
+  openInvoiceModal, openPayRefModal, exportFindingsCsv, openCompliancePackModal, markAllNotifsRead,
+  downloadClientJson, requestAccountDeletion, copyText,
+  openNewTicketModal, sendTicketReply, toggleTicketStatus,
+  exportCollectionCsv, runAdminExport, openLeadDetail, updateLeadStatus, convertLeadToEngagement,
+  openNewEngagementModal, advanceEngagementStage, openAdminNotesModal, openFindingEditorModal,
+  recalcEditorCvss, applyFindingTemplate, bulkPublishFindings, openReportUploadModal, approveReportPeer,
+  togglePublishReport, openCreateInvoiceModal, markInvoicePaid, toggleUserDisabled,
+  toggleTrustItem, delCmsDoc, openCmsNoticeModal, openCmsCaseModal, openCmsReviewModal, openCmsPostModal,
+  loadDemoSeedData, purgeDemoSeedData, toggleShowDemoPublic, saveR2SessionToken
+});
 
 /* Populate country dropdown & boot */
 $("reg-country").innerHTML = Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
@@ -4896,7 +4914,7 @@ if (fbOk) {
     }
     try {
       const res = await auth.resolveUser(fbUser);
-      if (res) {
+      if (res && res.profile) {
         auth.user = res.profile;
         auth.role = res.role;
         auth.applyNav();
